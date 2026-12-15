@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>TVS Lanka – 2W Service Inflow Dashboard</title>
+<style>
+:root{
+  color-scheme:light;
+  --page:#f4f5f8; --card:#fff; --ink:#191919; --ink2:#5f6368; --line:#e4e6eb; --axis:#c2c2c2;
+  --brand:#1f2b50; --brand-ink:#fff;
+  --actual:#257de0; --ly:#f47230; --target:#b4b9c4; --rev:#00b894; --band:#eef3fb;
+  --g1:#c9efcf; --g1t:#0b5518; --g2:#e6f3df; --g2t:#33601f; --a:#ffecb0; --at:#744a00; --r:#ffd0d3; --rt:#93141b;
+  --up:#006c10; --down:#b3261e; --shadow:0 1px 2px rgba(20,28,50,.06);
+}
+@media (prefers-color-scheme:dark){:root{
+  color-scheme:dark;
+  --page:#0f1115; --card:#191b20; --ink:#efefef; --ink2:#a3a7b0; --line:#2c2f37; --axis:#4a4e58;
+  --brand:#1b2544; --brand-ink:#fff;
+  --actual:#338ced; --ly:#e76624; --target:#737987; --rev:#00a888; --band:#20273a;
+  --g1:#17492a; --g1t:#b6f0c3; --g2:#26391f; --g2t:#cbe6bb; --a:#4b3a0c; --at:#ffdf8c; --r:#56201f; --rt:#ffc4c2;
+  --up:#53c556; --down:#ff8a80; --shadow:none;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--actual);outline-offset:2px}
+header{background:var(--brand);color:var(--brand-ink)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 20px}
+.head{display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:18px;padding-bottom:18px}
+h1{font-size:22px;line-height:1.25;margin:0;font-weight:650}
+.sub{opacity:.82;font-size:13px;margin-top:2px}
+.live{display:flex;align-items:center;gap:10px;font-size:13px}
+.dot{width:9px;height:9px;border-radius:50%;background:#53c556;flex:none}
+.dot.load{background:#fbb315}.dot.err{background:#ff7a74}
+.live button{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.3);border-radius:7px;padding:6px 12px;cursor:pointer}
+.live button:hover{background:rgba(255,255,255,.24)}
+.bar{position:sticky;top:0;z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;gap:14px;align-items:center;flex-wrap:wrap;padding-top:10px;padding-bottom:10px}
+.months{display:flex;gap:4px;flex-wrap:wrap}
+.months button{border:1px solid var(--line);background:transparent;border-radius:7px;padding:6px 12px;cursor:pointer;min-width:48px}
+.months button:hover{background:var(--band)}
+.months button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+.showing{color:var(--ink2);font-size:13px}
+main.wrap{padding-top:20px;padding-bottom:48px}
+.msg{background:var(--r);color:var(--rt);border-radius:9px;padding:12px 16px;margin-bottom:16px}
+.msg[hidden]{display:none}
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow)}
+.kpi{padding:14px 16px}
+.kpi .l{color:var(--ink2);font-size:13px}
+.kpi .v{font-size:27px;font-weight:650;line-height:1.2;margin:4px 0 3px;white-space:nowrap}
+.kpi .n{color:var(--ink2);font-size:12.5px}
+.up{color:var(--up)}.down{color:var(--down)}
+h2{font-size:17px;margin:28px 0 10px;font-weight:650}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.chart{padding:14px 16px 10px}
+.chart h3,.tbl h3{font-size:14px;margin:0;font-weight:600}
+.leg{display:flex;gap:14px;flex-wrap:wrap;color:var(--ink2);font-size:12.5px;margin:6px 0 4px}
+.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.leg i.ln{height:3px;width:16px;vertical-align:3px}
+svg{display:block;width:100%;overflow:visible}
+svg text{fill:var(--ink2);font-size:11.5px}
+svg .hit{fill:transparent;cursor:pointer}
+svg .hit:hover{fill:var(--ink);fill-opacity:.05}
+svg .sel{fill:var(--band)}
+#tip{position:fixed;pointer-events:none;background:var(--card);border:1px solid var(--line);border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.16);padding:9px 12px;font-size:12.5px;z-index:20;display:none;min-width:150px}
+#tip b{display:block;margin-bottom:4px}
+#tip div{display:flex;justify-content:space-between;gap:16px}
+#tip i{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px}
+#tip span:last-child{font-variant-numeric:tabular-nums;font-weight:600}
+.tbl{overflow:hidden}
+.tbl .top{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 16px}
+.tbl .top h3{margin-right:auto}
+.scroll{overflow:auto}
+.tall{max-height:620px}
+table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:7px 10px;text-align:right;border-top:1px solid var(--line);white-space:nowrap}
+th{font-size:12.5px;color:var(--ink2);font-weight:600;background:var(--card);position:sticky;top:0;z-index:1;box-shadow:inset 0 -1px var(--line)}
+th.t,td.t{text-align:left}
+th button{all:unset;cursor:pointer}
+th button:hover{color:var(--ink)}
+th button:focus-visible{outline:2px solid var(--actual)}
+tbody tr:hover td{background:var(--band)}
+tr.total td{font-weight:650;border-top:2px solid var(--axis)}
+tr.pick{cursor:pointer}
+.pill{display:inline-block;min-width:52px;text-align:center;border-radius:5px;padding:1px 7px;font-weight:600}
+.p1{background:var(--g1);color:var(--g1t)}.p2{background:var(--g2);color:var(--g2t)}.p3{background:var(--a);color:var(--at)}.p4{background:var(--r);color:var(--rt)}
+.meter{width:100%;min-width:90px;height:8px;border-radius:4px;background:var(--line);position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;background:var(--actual);border-radius:4px}
+.meter u{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink2)}
+input[type=search],select{background:var(--card);border:1px solid var(--axis);border-radius:7px;padding:6px 10px;min-width:0}
+input[type=search]{width:220px}
+.btn{background:transparent;border:1px solid var(--axis);border-radius:7px;padding:6px 12px;cursor:pointer}
+.btn:hover{background:var(--band)}
+.key{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;margin-top:8px}
+.key .pill{font-weight:500}
+.muted{color:var(--ink2);font-size:12.5px}
+.gap{margin-top:12px}
+footer{color:var(--ink2);font-size:12.5px;margin-top:26px;border-top:1px solid var(--line);padding-top:14px}
+footer p{margin:0 0 6px;max-width:95ch}
+footer a{color:inherit}
+body.boot .content{visibility:hidden}
+@media(max-width:1240px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.wrap{padding:0 12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:12px}.kpi .v{font-size:22px}input[type=search]{width:100%}.months button{min-width:0;padding:6px 10px}th,td{padding:7px 9px}}
+@media print{.bar,.live button,.btn,input,select{display:none!important}.scroll,.tall{max-height:none;overflow:visible}}
+</style>
+</head>
+<body class="boot">
+<header><div class="wrap head">
+  <div><h1>TVS Lanka – 2W Service Inflow Dashboard</h1><div class="sub" id="sub"></div></div>
+  <div class="live"><span class="dot load" id="dot"></span><span id="status" role="status">Loading from Google Sheets…</span><button id="refresh" type="button">Refresh</button></div>
+</div></header>
+<div class="bar"><div class="wrap"><div class="months" id="months" role="group" aria-label="Month"></div><div class="showing" id="showing"></div></div></div>
+
+<main class="wrap">
+  <div class="msg" id="msg" role="alert" hidden></div>
+  <div class="content">
+    <section class="kpis" id="kpis" aria-label="Headline figures"></section>
+
+    <h2>Monthly trend</h2>
+    <div class="two">
+      <div class="card chart"><h3>2W inflow: target, actual and last year</h3><div class="leg" id="l1"></div><div id="c1"></div></div>
+      <div class="card chart"><h3>Spare parts revenue (Rs Mn): target, actual and last year</h3><div class="leg" id="l2"></div><div id="c2"></div></div>
+      <div class="card chart"><h3>EPRO (Rs per inflow): this year and last year</h3><div class="leg" id="l3"></div><div id="c3"></div></div>
+      <div class="card chart"><h3>Achievement: inflow and spare parts revenue</h3><div class="leg" id="l4"></div><div id="c4"></div></div>
+    </div>
+    <details class="card gap"><summary style="padding:11px 16px;cursor:pointer">Monthly figures as a table</summary><div class="scroll" id="tMonth"></div></details>
+
+    <h2>Regional managers and outlets</h2>
+    <div class="card tbl"><div class="scroll" id="tRM"></div></div>
+    <div class="key" id="key"></div>
+
+    <h2>Sales executives</h2>
+    <div class="card tbl"><div class="scroll" id="tSE"></div></div>
+
+    <h2>Districts</h2>
+    <div class="card tbl"><div class="top"><h3 class="muted" style="font-weight:400">Click a district to list its dealers below</h3></div><div class="scroll" id="tDist"></div></div>
+
+    <h2 id="dealers">Dealers</h2>
+    <div class="card tbl">
+      <div class="top">
+        <h3 id="dCount" aria-live="polite"></h3>
+        <input type="search" id="q" placeholder="Dealer, code or town" aria-label="Search dealers">
+        <select id="fDist" aria-label="District"></select>
+        <select id="fSE" aria-label="Sales executive"></select>
+        <select id="fCat" aria-label="Category"></select>
+        <select id="fAch" aria-label="Achievement"><option value="">Any achievement</option><option value="hit">At or above target</option><option value="miss">Below target</option><option value="low">Below 80%</option></select>
+        <button class="btn" id="csv" type="button">Download CSV</button>
+      </div>
+      <div class="scroll tall" id="tDealer"></div>
+    </div>
+
+    <footer>
+      <p id="checks"></p>
+      <p>Achievement = actual ÷ target. Growth = actual ÷ last year − 1. EPRO = spare parts revenue ÷ inflow of dealers in the Sp + Serv file. A dealer's last-year inflow shows “–” when no match was found last year.</p>
+      <p>Sources: PMS Report, Service Master MIS, Master Aftermarket (Sp + Serv). <a id="src" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+    </footer>
+  </div>
+</main>
+<div id="tip"></div>
+
+<script>
+// SETTINGS: the only part you should need to change
+const CONFIG = {
+  sheetId: '16p55aj0viQ1dIFMGa83H6aJwTg6bPQT_mRovShbRFxs', // from the Google Sheet link
+  fyStart: 2026,        // FY 2026/27
+  refreshSeconds: 60    // how often an open page looks for changes
+};
+
+const COLUMNS = { // tab name -> columns the dashboard needs
+  Monthly_2W: ['Month','Month No (FY)','Target','Actual','LY Actual'],
+  RM_Monthly: ['RM / Outlet','Channel','Month','Target','Actual'],
+  SE_Monthly: ['SE','RM','Area','Month','Target','Actual'],
+  Dealer_Monthly: ['Dealer Code','Dealer','Category','SE','Town','District','Month','Inflow Target','Inflow Actual','LY Inflow','In Sp+Serv File','Parts Revenue Target (Rs)','Parts Revenue (Rs)'],
+  LY_Monthly: ['Month','LY Parts Revenue (Rs)','LY Inflow of Revenue Dealers'],
+  LY_District: ['District','Month','LY Inflow Actual']
+};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num = v => { const n = typeof v === 'string' ? parseFloat(v.replace(/,/g,'')) : +v; return isFinite(n) ? n : 0; };
+const sum = (rows, k) => rows.reduce((s, r) => s + num(r[k]), 0);
+const div = (a, b) => b > 0 ? a / b : null;
+const int = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+const pct = v => v == null ? '–' : Math.round(v * 100) + '%';
+const spct = v => v == null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(Math.round(v * 100)) + '%';
+const mn = v => (v / 1e6).toLocaleString('en-US', {minimumFractionDigits:1, maximumFractionDigits:1});
+const groupBy = (rows, f) => { const m = new Map(); for (const r of rows) { const k = f(r); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return m; };
+
+let DATA = null, RAW = {}, month = null, months = [], lastOK = null, busy = false;
+const sort = {tDealer:{k:'act',d:-1}, tDist:{k:'act',d:-1}, tSE:{k:null,d:1}};
+
+// Reading the Google Sheet
+const url = (tab, handler) => `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/gviz/tq?tqx=out:json${handler ? ';responseHandler:' + handler : ''}&headers=1&sheet=${encodeURIComponent(tab)}&_=${Date.now()}`;
+
+async function viaFetch(tab) {
+  const r = await fetch(url(tab), {cache:'no-store', credentials:'omit'});
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const t = await r.text(), a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0) throw new Error('not shared');
+  return JSON.parse(t.slice(a, b + 1));
+}
+let jsonpId = 0;
+function viaScript(tab) { // fallback for networks or browsers that block the direct read
+  return new Promise((ok, no) => {
+    const name = '__sheet' + (++jsonpId), s = document.createElement('script');
+    const end = f => { clearTimeout(timer); delete window[name]; s.remove(); f(); };
+    const timer = setTimeout(() => end(() => no(new Error('timeout'))), 20000);
+    window[name] = j => end(() => ok(j));
+    s.onerror = () => end(() => no(new Error('blocked')));
+    s.src = url(tab, name); document.head.append(s);
+  });
+}
+async function readTab(tab) {
+  let j;
+  try { j = await viaFetch(tab); } catch (e) {
+    try { j = await viaScript(tab); } catch (e2) { throw new Error('The Google Sheet could not be reached. Check your internet connection, and that the sheet is still shared as “Anyone with the link – Viewer”.'); }
+  }
+  if (j.status === 'error') throw new Error(`Google Sheets refused the “${tab}” tab. Check that the sheet is still shared as “Anyone with the link – Viewer”.`);
+  const cols = j.table.cols.map(c => (c.label || '').trim());
+  // Google quietly returns the first tab when a tab name is wrong, so check the headings.
+  const missing = COLUMNS[tab].filter(c => !cols.includes(c));
+  if (missing.length) throw new Error(`The “${tab}” tab is missing the column${missing.length > 1 ? 's' : ''} “${missing.join('”, “')}”. Check that the tab and its headings have not been renamed.`);
+  const rows = j.table.rows.map(r => { const o = {}; cols.forEach((c, i) => { if (c) { const v = r.c[i] ? r.c[i].v : null; o[c] = typeof v === 'string' ? v.trim() : v; } }); return o; }).filter(r => r.Month);
+  return {rows, raw: JSON.stringify(rows)};
+}
+
+async function load() {
+  if (busy) return; busy = true;
+  $('dot').className = 'dot load';
+  if (DATA) $('status').textContent = 'Checking for changes…';
+  try {
+    const tabs = Object.keys(COLUMNS), got = await Promise.all(tabs.map(readTab));
+    const changed = !DATA || tabs.some((t, i) => got[i].raw !== RAW[t]);
+    if (changed) {
+      const d = {}; tabs.forEach((t, i) => d[t] = got[i].rows);
+      const ms = d.Monthly_2W.filter(r => num(r.Actual) > 0).sort((a, b) => num(a['Month No (FY)']) - num(b['Month No (FY)'])).map(r => r.Month);
+      if (!ms.length) throw new Error('The “Monthly_2W” tab has no month with an actual inflow yet.');
+      tabs.forEach((t, i) => RAW[t] = got[i].raw);
+      const wasLatest = month && month === months[months.length - 1];
+      DATA = d; months = ms;
+      if (wasLatest || (month !== 'YTD' && !months.includes(month))) month = fromHash() && !wasLatest ? fromHash() : months[months.length - 1];
+      fillFilters(); render();
+      document.body.classList.remove('boot');
+    }
+    lastOK = new Date();
+    $('dot').className = 'dot'; $('msg').hidden = true;
+    $('status').textContent = 'Live · checked ' + lastOK.toLocaleTimeString('en-GB');
+  } catch (e) {
+    $('dot').className = 'dot err';
+    $('status').textContent = lastOK ? 'Not updating · last data ' + lastOK.toLocaleTimeString('en-GB') : 'No data';
+    $('msg').textContent = e.message; $('msg').hidden = false;
+  } finally { busy = false; }
+}
+const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h === 'YTD' || months.includes(h) ? h : null; };
+
+// Calculations
+const inPeriod = r => month === 'YTD' ? months.includes(r.Month) : r.Month === month;
+function totals(test) {
+  const pick = rows => rows.filter(test);
+  const c = pick(DATA.Monthly_2W), d = pick(DATA.Dealer_Monthly), y = d.filter(r => r['In Sp+Serv File'] === 'Yes'), l = pick(DATA.LY_Monthly);
+  const tgt = sum(c,'Target'), act = sum(c,'Actual'), ly = sum(c,'LY Actual');
+  const rev = sum(y,'Parts Revenue (Rs)'), revT = sum(y,'Parts Revenue Target (Rs)'), lyRev = sum(l,'LY Parts Revenue (Rs)');
+  return {tgt, act, ly, ach:div(act,tgt), gr: ly > 0 ? act/ly-1 : null, rev, revT, revAch:div(rev,revT), lyRev,
+    epro:div(rev, sum(y,'Inflow Actual')), lyEpro:div(lyRev, sum(l,'LY Inflow of Revenue Dealers'))};
+}
+function line(rows, T, A) { const tgt = sum(rows,T), act = sum(rows,A); return {tgt, act, ach:div(act,tgt), gap:act-tgt}; }
+function dealerRows() {
+  return [...groupBy(DATA.Dealer_Monthly.filter(inPeriod), r => r['Dealer Code'])].map(([code, rs]) => {
+    const z = rs[rs.length-1], x = line(rs,'Inflow Target','Inflow Actual'), ly = sum(rs,'LY Inflow'), y = rs.filter(r => r['In Sp+Serv File'] === 'Yes'), rev = sum(y,'Parts Revenue (Rs)');
+    return {code, name:z.Dealer, cat:z.Category, se:z.SE, town:z.Town || '', dist:z.District, ...x, ly, gr: ly > 0 ? x.act/ly-1 : null, rev: y.length ? rev : null, ri: sum(y,'Inflow Actual'), epro: div(rev, sum(y,'Inflow Actual'))};
+  });
+}
+
+// Drawing
+const pill = a => a == null ? '–' : `<span class="pill ${a >= 1 ? 'p1' : a >= .9 ? 'p2' : a >= .8 ? 'p3' : 'p4'}">${pct(a)}</span>`;
+const achText = pct;
+const signed = v => Math.round(v) === 0 ? '0' : (v > 0 ? '+' : v < 0 ? '−' : '') + int(Math.abs(v));
+const grow = v => v == null ? '–' : `<span class="${v >= 0 ? 'up' : 'down'}">${spct(v)}</span>`;
+const meter = a => a == null ? '' : `<div class="meter" title="${achText(a)} of target"><i style="width:${Math.min(a/1.25,1)*100}%"></i><u style="left:80%"></u></div>`;
+
+function table(id, cols, rows, total) {
+  const s = sort[id], el = $(id), top = el.scrollTop, left = el.scrollLeft;
+  if (s && s.k) { const c = cols.find(c => c.k === s.k); rows = [...rows].sort((a,b) => { const x = a[s.k], y = b[s.k]; if (x == null || y == null) return (x == null) - (y == null); return (c.t ? String(x).localeCompare(String(y)) : x - y) * s.d; }); }
+  const cell = (c, r) => `<td class="${c.t ? 't' : ''}">${c.f ? c.f(r[c.k], r) : c.t ? esc(r[c.k]) : int(r[c.k])}</td>`;
+  el.innerHTML = `<table><thead><tr>${cols.map(c => { const on = s && s.k === c.k; return `<th scope="col" class="${c.t ? 't' : ''}"${on ? ` aria-sort="${s.d > 0 ? 'ascending' : 'descending'}"` : ''}>${s && !c.x ? `<button type="button" data-k="${c.k}">${c.h}${on ? (s.d > 0 ? ' ▲' : ' ▼') : ''}</button>` : c.h}</th>`; }).join('')}</tr></thead><tbody>${rows.map(r => `<tr${r.pick ? ` class="pick" data-pick="${esc(r.pick)}"` : ''}>${cols.map(c => cell(c, r)).join('')}</tr>`).join('') || `<tr><td class="t" colspan="${cols.length}">No dealers match these filters.</td></tr>`}${total && rows.length ? `<tr class="total">${cols.map(c => cell(c, total)).join('')}</tr>` : ''}</tbody></table>`;
+  el.scrollTop = top; el.scrollLeft = left;
+  if (s) el.querySelectorAll('th button').forEach(b => b.onclick = () => { const k = b.dataset.k, c = cols.find(c => c.k === k); sort[id] = {k, d: s.k === k ? -s.d : c.t ? 1 : -1}; renderTables(); const again = $(id).querySelector(`[data-k="${k}"]`); if (again) again.focus(); });
+}
+
+function scale(v) { const p = 10 ** Math.floor(Math.log10(v/5)); for (const m of [1,2,2.5,5,10]) { const n = Math.ceil(v/(m*p) - 1e-9); if (n <= 5) return {max:n*m*p, ticks:n}; } }
+function chart(box, leg, series, rows, o) {
+  $(leg).innerHTML = series.map(s => `<span><i class="${o.line ? 'ln' : ''}" style="background:var(--${s.c})"></i>${s.n}</span>`).join('');
+  const W = Math.max($(box).clientWidth, 260), H = 230, L = 46, R = 8, T = 16, B = 24, n = rows.length;
+  const {max, ticks} = scale(Math.max(...rows.flatMap(r => series.map(s => r[s.k] || 0)), o.ref || 0, 1e-9));
+  const bw = (W-L-R)/n, y = v => T + (H-T-B)*(1 - v/max), x = i => L + bw*(i+.5);
+  let g = '';
+  rows.forEach((r, i) => { if (r.m === month) g += `<rect class="sel" x="${L+bw*i}" y="${T-8}" width="${bw}" height="${H-T-B+8}" rx="4"/>`; });
+  for (let i = 0; i <= ticks; i++) { const v = max*i/ticks; g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i ? 'line' : 'axis'})"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${o.tick(v)}</text>`; }
+  rows.forEach((r, i) => g += `<text x="${x(i)}" y="${H-6}" text-anchor="middle"${r.m === month ? ' style="fill:var(--ink);font-weight:650"' : ''}>${esc(r.m)}</text>`);
+  if (o.ref) g += `<line x1="${L}" x2="${W-R}" y1="${y(o.ref)}" y2="${y(o.ref)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R}" y="${y(o.ref)-5}" text-anchor="end">Target 100%</text>`;
+  if (o.line) for (const s of series) {
+    const p = rows.map((r, i) => r[s.k] == null ? null : [x(i), y(r[s.k])]).filter(Boolean);
+    g += `<polyline points="${p.map(q => q.join()).join(' ')}" fill="none" stroke="var(--${s.c})" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>` + p.map(q => `<circle cx="${q[0]}" cy="${q[1]}" r="4" fill="var(--${s.c})" stroke="var(--card)" stroke-width="2"/>`).join('');
+  } else {
+    const w = Math.min(20, (bw*.76 - 2*(series.length-1))/series.length), tw = w*series.length + 2*(series.length-1);
+    rows.forEach((r, i) => series.forEach((s, j) => { const v = r[s.k] || 0, h = y(0)-y(v), q = Math.min(4, w/2, h), a = x(i)-tw/2+j*(w+2), t = y(v); if (h > 0) g += `<path d="M${a},${y(0)}V${t+q}Q${a},${t} ${a+q},${t}H${a+w-q}Q${a+w},${t} ${a+w},${t+q}V${y(0)}Z" fill="var(--${s.c})"/>`; }));
+  }
+  rows.forEach((r, i) => g += `<rect class="hit" data-i="${i}" x="${L+bw*i}" y="${T-8}" width="${bw}" height="${H-T+8}" rx="4"/>`);
+  $(box).innerHTML = `<svg viewBox="0 0 ${W} ${H}" height="${H}" role="img" aria-label="${esc(o.label)}. The same figures are in the monthly table below.">${g}</svg>`;
+  $(box).querySelectorAll('.hit').forEach(h => {
+    const r = rows[h.dataset.i];
+    h.onmousemove = e => { const t = $('tip'); t.innerHTML = `<b>${esc(r.m)}</b>` + series.map(s => `<div><span><i style="background:var(--${s.c})"></i>${s.n}</span><span>${r[s.k] == null ? '–' : o.fmt(r[s.k])}</span></div>`).join(''); t.style.display = 'block'; t.style.left = Math.min(e.clientX+14, innerWidth-t.offsetWidth-8)+'px'; t.style.top = Math.min(e.clientY+14, innerHeight-t.offsetHeight-8)+'px'; };
+    h.onmouseleave = () => $('tip').style.display = 'none';
+    h.onclick = () => setMonth(r.m);
+  });
+}
+
+const yr = m => ['Jan','Feb','Mar'].includes(m) ? CONFIG.fyStart+1 : CONFIG.fyStart;
+function setMonth(m) { month = m; history.replaceState(null, '', '#' + m); render(); }
+
+function renderCharts() {
+  const rows = months.map(m => ({m, ...totals(r => r.Month === m)}));
+  const k = v => v >= 1000 || v === 0 ? (v/1000).toLocaleString('en-US')+(v ? 'K' : '') : int(v);
+  chart('c1','l1',[{k:'tgt',n:'Target',c:'target'},{k:'act',n:'Actual',c:'actual'},{k:'ly',n:'Last year',c:'ly'}],rows,{tick:k,fmt:int,label:'2W inflow by month'});
+  chart('c2','l2',[{k:'revT',n:'Target',c:'target'},{k:'rev',n:'Actual',c:'actual'},{k:'lyRev',n:'Last year',c:'ly'}],rows,{tick:v => int(v/1e6),fmt:v => 'Rs '+mn(v)+' Mn',label:'Spare parts revenue by month'});
+  chart('c3','l3',[{k:'epro',n:'This year',c:'actual'},{k:'lyEpro',n:'Last year',c:'ly'}],rows,{line:1,tick:int,fmt:v => 'Rs '+int(v),label:'EPRO by month'});
+  chart('c4','l4',[{k:'ach',n:'Inflow',c:'actual'},{k:'revAch',n:'Parts revenue',c:'rev'}],rows,{line:1,ref:1,tick:v => Math.round(v*100)+'%',fmt:achText,label:'Achievement by month'});
+  const y = {m:'YTD', ...totals(r => months.includes(r.Month))};
+  table('tMonth',[{k:'m',h:'Month',t:1},{k:'tgt',h:'Inflow target'},{k:'act',h:'Inflow actual'},{k:'ach',h:'Achievement',f:pill},{k:'ly',h:'Last year'},{k:'gr',h:'Growth',f:grow},{k:'revT',h:'Parts target (Rs Mn)',f:mn},{k:'rev',h:'Parts revenue (Rs Mn)',f:mn},{k:'revAch',h:'Achievement',f:pill},{k:'epro',h:'EPRO (Rs)'},{k:'lyEpro',h:'LY EPRO (Rs)'}],rows,y);
+}
+
+function renderTables() {
+  const base = [{k:'tgt',h:'Target'},{k:'act',h:'Actual'},{k:'ach',h:'Achievement',f:pill},{k:'gap',h:'Gap to target',f:signed}], bar = {k:'ach',h:'0% to 125%, line = target',f:meter,x:1,t:1};
+  const rm = DATA.RM_Monthly.filter(inPeriod);
+  table('tRM',[{k:'n',h:'RM / outlet',t:1},{k:'ch',h:'Channel',t:1},...base,bar],[...groupBy(rm, r => r['RM / Outlet'])].map(([n, rs]) => ({n, ch:rs[0].Channel, ...line(rs,'Target','Actual')})),{n:'Total',ch:'',...line(rm,'Target','Actual')});
+  const se = DATA.SE_Monthly.filter(inPeriod);
+  table('tSE',[{k:'n',h:'Sales executive',t:1},{k:'rm',h:'RM',t:1},{k:'ar',h:'Area',t:1},...base],[...groupBy(se, r => r.SE)].map(([n, rs]) => ({n, rm:rs[rs.length-1].RM, ar:(rs[rs.length-1].Area || '').replace(/\/+/g,' / '), ...line(rs,'Target','Actual')})).filter(r => r.tgt || r.act),{n:'Total',rm:'',ar:'',...line(se,'Target','Actual')});
+
+  const all = dealerRows(), lyd = groupBy(DATA.LY_District.filter(inPeriod), r => r.District);
+  const dist = [...groupBy(all, r => r.dist)].map(([n, ds]) => agg(n, ds, lyd.has(n) ? sum(lyd.get(n),'LY Inflow Actual') : 0));
+  const T = totals(inPeriod);
+  table('tDist',[{k:'n',h:'District',t:1},{k:'cnt',h:'Dealers'},...base,{k:'ly',h:'Last year'},{k:'gr',h:'Growth',f:grow},{k:'rev',h:'Parts (Rs Mn)',f:mn},{k:'epro',h:'EPRO (Rs)'}],dist.map(d => ({...d, pick:d.n})),{...agg('Total', all, T.ly), epro:T.epro});
+
+  const q = $('q').value.trim().toLowerCase(), fd = $('fDist').value, fs = $('fSE').value, fc = $('fCat').value, fa = $('fAch').value;
+  shown = all.filter(r => (!q || (r.name+' '+r.code+' '+r.town).toLowerCase().includes(q)) && (!fd || r.dist === fd) && (!fs || r.se === fs) && (!fc || r.cat === fc) && (!fa || (r.ach != null && (fa === 'hit' ? r.ach >= 1 : fa === 'miss' ? r.ach < 1 : r.ach < .8))));
+  $('dCount').textContent = shown.length === all.length ? `${all.length} dealers` : `${shown.length} of ${all.length} dealers`;
+  table('tDealer',[{k:'name',h:'Dealer',t:1,f:(v, r) => `${esc(v)}<div class="muted">${esc(r.code)}</div>`},{k:'cat',h:'Category',t:1},{k:'se',h:'SE',t:1},{k:'town',h:'Town',t:1},{k:'dist',h:'District',t:1},...base,{k:'ly',h:'Last year',f:v => v ? int(v) : '–'},{k:'gr',h:'Growth',f:grow},{k:'rev',h:'Parts (Rs)',f:int},{k:'epro',h:'EPRO (Rs)'}],shown);
+  document.querySelectorAll('#tDist [data-pick]').forEach(tr => tr.onclick = () => { $('fDist').value = tr.dataset.pick; renderTables(); $('dealers').scrollIntoView({behavior:'smooth'}); });
+}
+let shown = [];
+function agg(n, ds, ly) { const x = {tgt:0,act:0,rev:0,ri:0}; for (const d of ds) { x.tgt += d.tgt; x.act += d.act; x.rev += d.rev || 0; x.ri += d.ri; } return {n, cnt:ds.length, tgt:x.tgt, act:x.act, ach:div(x.act,x.tgt), gap:x.act-x.tgt, ly, gr: ly > 0 ? x.act/ly-1 : null, rev:x.rev, epro:div(x.rev,x.ri)}; }
+
+function render() {
+  const T = totals(inPeriod), ytd = month === 'YTD', first = months[0], last = months[months.length-1], fy = `${CONFIG.fyStart}/${String(CONFIG.fyStart+1).slice(2)}`;
+  $('sub').textContent = `FY ${fy} · ${first} to ${last}`;
+  $('months').innerHTML = [...months,'YTD'].map(m => `<button type="button" aria-pressed="${m === month}" data-m="${esc(m)}">${esc(m)}</button>`).join('');
+  $('months').querySelectorAll('button').forEach(b => b.onclick = () => { setMonth(b.dataset.m); $('months').querySelector('[aria-pressed=true]').focus(); });
+  $('showing').textContent = ytd ? `${first}–${last} ${yr(last)}, compared with the same months last year` : `${month} ${yr(month)}, compared with ${month} ${yr(month)-1}`;
+  const wt = dealerRows().filter(d => d.tgt > 0), hit = wt.filter(d => d.act >= d.tgt).length, eg = T.epro && T.lyEpro ? T.epro/T.lyEpro-1 : null;
+  const kpi = (l, v, n) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
+  $('kpis').innerHTML = kpi('2W service inflow', int(T.act), `Target ${int(T.tgt)}`)
+    + kpi('Achievement', achText(T.ach), T.act >= T.tgt ? `${int(T.act-T.tgt)} above target` : `${int(T.tgt-T.act)} short of target`)
+    + kpi('Growth on last year', spct(T.gr), `Last year ${int(T.ly)}`)
+    + kpi('Spare parts revenue', `Rs ${mn(T.rev)} Mn`, `${achText(T.revAch)} of Rs ${mn(T.revT)} Mn target`)
+    + kpi('EPRO (Rs per inflow)', int(T.epro), `Last year ${int(T.lyEpro)} (${grow(eg)})`)
+    + kpi('Dealers at or above target', hit, `of ${wt.length} with a target${ytd ? ', year to date' : ''}`);
+  renderCharts(); renderTables(); checks();
+}
+
+function checks() { // catches a half-finished update in the sheet
+  const bad = [];
+  for (const m of months) {
+    const c = sum(DATA.Monthly_2W.filter(r => r.Month === m),'Actual');
+    for (const [n, t, k] of [['dealer','Dealer_Monthly','Inflow Actual'],['RM','RM_Monthly','Actual'],['sales executive','SE_Monthly','Actual']]) {
+      const v = sum(DATA[t].filter(r => r.Month === m), k);
+      if (Math.abs(v-c) > 1) bad.push(`${m}: ${n} total ${int(v)}, company total ${int(c)}`);
+    }
+  }
+  $('checks').innerHTML = bad.length ? `<b class="down">Totals do not agree in the sheet.</b> ${bad.map(esc).join(' · ')}` : 'Data check passed: dealer, sales executive and RM inflow all add up to the company total in every month.';
+}
+function fillFilters() {
+  const f = (id, k, all) => { const e = $(id), v = e.value, o = [...new Set(DATA.Dealer_Monthly.map(r => r[k]))].filter(x => x && x !== '—').sort(); e.innerHTML = `<option value="">${all}</option>` + o.map(x => `<option>${esc(x)}</option>`).join(''); if (o.includes(v)) e.value = v; };
+  f('fDist','District','All districts'); f('fSE','SE','All executives'); f('fCat','Category','All categories');
+}
+
+// Controls
+$('key').innerHTML = '<span class="pill p1">100% or more</span><span class="pill p2">90–99%</span><span class="pill p3">80–89%</span><span class="pill p4">Below 80%</span>';
+$('src').href = `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/edit`;
+$('refresh').onclick = load;
+['fDist','fSE','fCat','fAch'].forEach(i => $(i).onchange = renderTables); $('q').oninput = renderTables;
+$('csv').onclick = () => {
+  const safe = v => { let s = v == null ? '' : typeof v === 'number' ? String(Math.round(v*1e4)/1e4) : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const c = [['code','Dealer Code'],['name','Dealer'],['cat','Category'],['se','SE'],['town','Town'],['dist','District'],['tgt','Inflow Target'],['act','Inflow Actual'],['ach','Achievement'],['gap','Gap'],['ly','LY Inflow'],['gr','Growth vs LY'],['rev','Parts Revenue (Rs)'],['epro','EPRO (Rs)']];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [c.map(x => safe(x[1])).join(), ...shown.map(r => c.map(x => safe(r[x[0]])).join())].join('\r\n')], {type:'text/csv'}));
+  a.download = `2W_dealers_${month}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+addEventListener('hashchange', () => { const h = DATA && fromHash(); if (h && h !== month) { month = h; render(); } });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => DATA && renderCharts(), 150); });
+setInterval(() => { if (!document.hidden) load(); }, CONFIG.refreshSeconds * 1000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && lastOK && Date.now()-lastOK > 10000) load(); });
+load();
+</script>
+</body>
+</html>
