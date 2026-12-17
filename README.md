@@ -15,6 +15,10 @@ Add the month's rows to these tabs, using the same short month name (e.g. `Dec`)
 `LY_Monthly` and `LY_District` already hold last year to March.
 The month appears on the dashboard once `Monthly_2W` has an actual inflow for it.
 
+If a month's spare parts sales come as one total rather than dealer by dealer, put it in the
+optional `Parts Revenue Total (Rs)` column of `Monthly_2W`. The dashboard uses it, against that
+month's whole inflow, only when the month has no dealer-wise parts revenue.
+
 ## Keep these as they are
 - Sharing: **Anyone with the link – Viewer**. The dashboard stops updating if this is removed.
 - The names of the six tabs above and their column headings in row 1. If one changes, the

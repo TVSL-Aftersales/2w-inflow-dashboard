@@ -262,9 +262,13 @@ function totals(test) {
   const pick = rows => rows.filter(test);
   const c = pick(DATA.Monthly_2W), d = pick(DATA.Dealer_Monthly), y = d.filter(r => r['In Sp+Serv File'] === 'Yes'), l = pick(DATA.LY_Monthly);
   const tgt = sum(c,'Target'), act = sum(c,'Actual'), ly = sum(c,'LY Actual');
-  const rev = sum(y,'Parts Revenue (Rs)'), revT = sum(y,'Parts Revenue Target (Rs)'), lyRev = sum(l,'LY Parts Revenue (Rs)');
+  let rev = sum(y,'Parts Revenue (Rs)'), revIn = sum(y,'Inflow Actual');
+  // A month with no dealer-wise parts revenue can carry one total in Monthly_2W ("Parts Revenue Total (Rs)");
+  // it counts against that month's whole inflow.
+  for (const r of c) { const p = num(r['Parts Revenue Total (Rs)']); if (p > 0 && !y.some(x => x.Month === r.Month && num(x['Parts Revenue (Rs)']) > 0)) { rev += p; revIn += num(r.Actual); } }
+  const revT = sum(y,'Parts Revenue Target (Rs)'), lyRev = sum(l,'LY Parts Revenue (Rs)');
   return {tgt, act, ly, ach:div(act,tgt), gr: ly > 0 ? act/ly-1 : null, rev, revT, revAch:div(rev,revT), lyRev,
-    epro:div(rev, sum(y,'Inflow Actual')), lyEpro:div(lyRev, sum(l,'LY Inflow of Revenue Dealers'))};
+    epro:div(rev, revIn), lyEpro:div(lyRev, sum(l,'LY Inflow of Revenue Dealers'))};
 }
 function line(rows, T, A) { const tgt = sum(rows,T), act = sum(rows,A); return {tgt, act, ach:div(act,tgt), gap:act-tgt}; }
 function dealerRows() {
