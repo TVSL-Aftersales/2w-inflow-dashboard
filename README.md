@@ -18,6 +18,8 @@ The month appears on the dashboard once `Monthly_2W` has an actual inflow for it
 If a month's spare parts sales come as one total rather than dealer by dealer, put it in the
 optional `Parts Revenue Total (Rs)` column of `Monthly_2W`. The dashboard uses it, against that
 month's whole inflow, only when the month has no dealer-wise parts revenue.
+Its spare parts target can go in the same way, in an optional `Parts Revenue Target (Rs)` column
+of `Monthly_2W`; it is used only when the month has no dealer-wise parts target.
 
 ## Keep these as they are
 - Sharing: **Anyone with the link – Viewer**. The dashboard stops updating if this is removed.

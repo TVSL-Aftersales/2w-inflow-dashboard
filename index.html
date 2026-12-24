@@ -266,7 +266,10 @@ function totals(test) {
   // A month with no dealer-wise parts revenue can carry one total in Monthly_2W ("Parts Revenue Total (Rs)");
   // it counts against that month's whole inflow.
   for (const r of c) { const p = num(r['Parts Revenue Total (Rs)']); if (p > 0 && !y.some(x => x.Month === r.Month && num(x['Parts Revenue (Rs)']) > 0)) { rev += p; revIn += num(r.Actual); } }
-  const revT = sum(y,'Parts Revenue Target (Rs)'), lyRev = sum(l,'LY Parts Revenue (Rs)');
+  let revT = sum(y,'Parts Revenue Target (Rs)');
+  // Likewise a month-level parts target in Monthly_2W ("Parts Revenue Target (Rs)") when dealers carry none.
+  for (const r of c) { const p = num(r['Parts Revenue Target (Rs)']); if (p > 0 && !y.some(x => x.Month === r.Month && num(x['Parts Revenue Target (Rs)']) > 0)) revT += p; }
+  const lyRev = sum(l,'LY Parts Revenue (Rs)');
   return {tgt, act, ly, ach:div(act,tgt), gr: ly > 0 ? act/ly-1 : null, rev, revT, revAch:div(rev,revT), lyRev,
     epro:div(rev, revIn), lyEpro:div(lyRev, sum(l,'LY Inflow of Revenue Dealers'))};
 }
