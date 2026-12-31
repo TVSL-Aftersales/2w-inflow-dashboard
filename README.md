@@ -30,6 +30,12 @@ To add a month, add its two columns. A month appears once it has some actual lit
 If the `Oil_2W` tab is missing or renamed, only the Oil view shows a message; the inflow view keeps working.
 Link straight to the Oil view with `#oil` (or `#oil-Dec` for a month).
 
+## Gap to target view
+**Gap to target** shows, for inflow or oil (switch at the top), each RM, sales executive, district and dealer
+with its target, actual, achievement, 85% of target, gap to 85% and gap to 100%. A minus gap is what is still
+needed. "Network gap to 85%" counts dealers only (no C14, MUL or Darga). The Inflow and Oil views also show
+the gap to 85% beside the gap to 100%. Link: `#gap-inflow` or `#gap-oil`.
+
 ## Keep these as they are
 - Sharing: **Anyone with the link – Viewer**. The dashboard stops updating if this is removed.
 - The names of the six tabs above and their column headings in row 1. If one changes, the
