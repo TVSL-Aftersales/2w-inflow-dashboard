@@ -43,6 +43,13 @@ h1{font-size:22px;line-height:1.25;margin:0;font-weight:650}
 .months button:hover{background:var(--band)}
 .months button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
 .showing{color:var(--ink2);font-size:13px}
+.views{display:flex;gap:0;border:1px solid var(--axis);border-radius:8px;overflow:hidden}
+.views button{border:0;background:transparent;padding:6px 14px;cursor:pointer;font-weight:600}
+.views button+button{border-left:1px solid var(--axis)}
+.views button:hover{background:var(--band)}
+.views button[aria-selected=true]{background:var(--brand);color:#fff}
+.view[hidden]{display:none}
+.kpis.five{grid-template-columns:repeat(5,minmax(0,1fr))}
 main.wrap{padding-top:20px;padding-bottom:48px}
 .msg{background:var(--r);color:var(--rt);border-radius:9px;padding:12px 16px;margin-bottom:16px}
 .msg[hidden]{display:none}
@@ -102,22 +109,23 @@ footer{color:var(--ink2);font-size:12.5px;margin-top:26px;border-top:1px solid v
 footer p{margin:0 0 6px;max-width:95ch}
 footer a{color:inherit}
 body.boot .content{visibility:hidden}
-@media(max-width:1240px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:1240px){.kpis,.kpis.five{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:860px){.two{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:560px){.wrap{padding:0 12px}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:12px}.kpi .v{font-size:22px}input[type=search]{width:100%}.months button{min-width:0;padding:6px 10px}th,td{padding:7px 9px}}
+@media(max-width:560px){.wrap{padding:0 12px}.kpis,.kpis.five{grid-template-columns:repeat(2,minmax(0,1fr))}.kpi{padding:12px}.kpi .v{font-size:22px}input[type=search]{width:100%}.months button{min-width:0;padding:6px 10px}th,td{padding:7px 9px}}
 @media print{.bar,.live button,.btn,input,select{display:none!important}.scroll,.tall{max-height:none;overflow:visible}}
 </style>
 </head>
 <body class="boot">
 <header><div class="wrap head">
-  <div><h1>TVS Lanka – 2W Service Inflow Dashboard</h1><div class="sub" id="sub"></div></div>
+  <div><h1 id="title">TVS Lanka – 2W Service Inflow Dashboard</h1><div class="sub" id="sub"></div></div>
   <div class="live"><span class="dot load" id="dot"></span><span id="status" role="status">Loading from Google Sheets…</span><button id="refresh" type="button">Refresh</button></div>
 </div></header>
-<div class="bar"><div class="wrap"><div class="months" id="months" role="group" aria-label="Month"></div><div class="showing" id="showing"></div></div></div>
+<div class="bar"><div class="wrap"><div class="views" role="tablist" aria-label="Dashboard"><button type="button" role="tab" id="tabInflow" data-v="inflow" aria-selected="true">Inflow &amp; parts</button><button type="button" role="tab" id="tabOil" data-v="oil" aria-selected="false">Oil</button><button type="button" role="tab" id="tabGap" data-v="gap" aria-selected="false">Gap to target</button></div><div class="months" id="months" role="group" aria-label="Month"></div><div class="showing" id="showing"></div></div></div>
 
 <main class="wrap">
   <div class="msg" id="msg" role="alert" hidden></div>
   <div class="content">
+  <div class="view" id="vInflow" role="tabpanel" aria-labelledby="tabInflow">
     <section class="kpis" id="kpis" aria-label="Headline figures"></section>
 
     <h2>Monthly trend</h2>
@@ -153,10 +161,72 @@ body.boot .content{visibility:hidden}
       <div class="scroll tall" id="tDealer"></div>
     </div>
 
+  </div>
+
+  <div class="view" id="vOil" role="tabpanel" aria-labelledby="tabOil" hidden>
+    <div class="msg" id="oMsg" role="alert" hidden></div>
+    <section class="kpis" id="oKpis" aria-label="Oil headline figures"></section>
+
+    <h2>Monthly trend</h2>
+    <div class="two">
+      <div class="card chart"><h3>2W oil sales (litres): target and actual</h3><div class="leg" id="ol1"></div><div id="oc1"></div></div>
+      <div class="card chart"><h3>Oil achievement: total and dealer network</h3><div class="leg" id="ol2"></div><div id="oc2"></div></div>
+    </div>
+    <details class="card gap"><summary style="padding:11px 16px;cursor:pointer">Monthly oil figures as a table</summary><div class="scroll" id="oMonth"></div></details>
+
+    <h2>Regional managers and company outlets</h2>
+    <div class="card tbl"><div class="scroll" id="oRM"></div></div>
+    <div class="key" id="oKey"></div>
+
+    <h2>Sales executives</h2>
+    <div class="card tbl"><div class="scroll" id="oSE"></div></div>
+
+    <h2 id="oDealers">Dealers</h2>
+    <div class="card tbl">
+      <div class="top">
+        <h3 id="oCount" aria-live="polite"></h3>
+        <input type="search" id="oq" placeholder="Dealer, code or town" aria-label="Search dealers">
+        <select id="oDist" aria-label="District"></select>
+        <select id="oSEf" aria-label="Sales executive"></select>
+        <select id="oAch" aria-label="Achievement"><option value="">Any achievement</option><option value="hit">At or above target</option><option value="miss">Below target</option><option value="low">Below 30% of target</option><option value="none">No sales</option></select>
+        <button class="btn" id="oCsv" type="button">Download CSV</button>
+      </div>
+      <div class="scroll tall" id="oDealer"></div>
+    </div>
+  </div>
+
+  <div class="view" id="vGap" role="tabpanel" aria-labelledby="tabGap" hidden>
+    <div class="card tbl" style="margin-bottom:4px"><div class="top">
+      <div class="views" role="group" aria-label="Measure"><button type="button" data-g="inflow" aria-selected="true">Inflow</button><button type="button" data-g="oil" aria-selected="false">Oil (L)</button></div>
+      <h3 class="muted" style="font-weight:400">Gap = actual − level. A minus figure is what is still needed to reach 85% or 100% of target; a plus figure is how far above it.</h3>
+    </div></div>
+    <div class="msg" id="gMsg" role="alert" hidden></div>
+    <section class="kpis" id="gKpis" aria-label="Gap headline figures"></section>
+    <h2>Regional managers and outlets</h2>
+    <div class="card tbl"><div class="scroll" id="gRM"></div></div>
+    <h2>Sales executives</h2>
+    <div class="card tbl"><div class="scroll" id="gSE"></div></div>
+    <h2>Districts</h2>
+    <div class="card tbl"><div class="scroll" id="gDist"></div></div>
+    <h2>Dealers</h2>
+    <div class="card tbl">
+      <div class="top">
+        <h3 id="gCount" aria-live="polite"></h3>
+        <input type="search" id="gq" placeholder="Dealer, code or town" aria-label="Search dealers">
+        <select id="gSEf" aria-label="Sales executive"></select>
+        <select id="gF" aria-label="Show"><option value="">All dealers</option><option value="85">Below 85%</option><option value="100">Below 100%</option><option value="ok">At or above 100%</option></select>
+        <button class="btn" id="gCsv" type="button">Download CSV</button>
+      </div>
+      <div class="scroll tall" id="gDealer"></div>
+    </div>
+  </div>
+
     <footer>
       <p id="checks"></p>
-      <p>Achievement = actual ÷ target. Growth = actual ÷ last year − 1. EPRO = spare parts revenue ÷ inflow of dealers in the Sp + Serv file. A dealer's last-year inflow shows “–” when no match was found last year.</p>
-      <p>Sources: PMS Report, Service Master MIS, Master Aftermarket (Sp + Serv). <a id="src" target="_blank" rel="noopener">Open the Google Sheet</a></p>
+      <p class="fInflow">Achievement = actual ÷ target. Growth = actual ÷ last year − 1. EPRO = spare parts revenue ÷ inflow of dealers in the Sp + Serv file. A dealer's last-year inflow shows “–” when no match was found last year.</p>
+      <p class="fInflow">Sources: PMS Report, Service Master MIS, Master Aftermarket (Sp + Serv). </p>
+      <p class="fOil" hidden>Oil figures are litres of 2W lubricant invoiced from the C14 and CMB sites (2W Oil Report). Dealer network = dealers only; C14, MUL and the Darga outlet are shown as company outlets. Red rows in the report are dealers below 30% of target.</p>
+      <p><a id="src" target="_blank" rel="noopener">Open the Google Sheet</a></p>
     </footer>
   </div>
 </main>
@@ -174,6 +244,8 @@ const CONFIG = {
 };
 const seName = n => CONFIG.seNames[n] || n;
 
+// The Oil view reads the Oil_2W tab: one row per dealer, with '<Mon> Target (L)' and '<Mon> Actual (L)' columns.
+const OIL_TAB = 'Oil_2W', OIL_COLUMNS = ['Dealer Code','Dealer','Town','District','SE','RM','Category'];
 const COLUMNS = { // tab name -> columns the dashboard needs
   Monthly_2W: ['Month','Month No (FY)','Target','Actual','LY Actual'],
   RM_Monthly: ['RM / Outlet','Channel','Month','Target','Actual'],
@@ -193,7 +265,7 @@ const spct = v => v == null ? '–' : (v >= 0 ? '+' : '−') + Math.abs(Math.rou
 const mn = v => (v / 1e6).toLocaleString('en-US', {minimumFractionDigits:1, maximumFractionDigits:1});
 const groupBy = (rows, f) => { const m = new Map(); for (const r of rows) { const k = f(r); m.has(k) ? m.get(k).push(r) : m.set(k, [r]); } return m; };
 
-let DATA = null, RAW = {}, month = null, months = [], lastOK = null, busy = false;
+let DATA = null, RAW = {}, month = null, months = [], lastOK = null, busy = false, view = 'inflow', gMeasure = 'inflow';
 const sort = {tDealer:{k:'act',d:-1}, tDist:{k:'act',d:-1}, tSE:{k:null,d:1}};
 
 // Reading the Google Sheet
@@ -217,7 +289,7 @@ function viaScript(tab) { // fallback for networks or browsers that block the di
     s.src = url(tab, name); document.head.append(s);
   });
 }
-async function readTab(tab) {
+async function readTab(tab, need = COLUMNS[tab], keep = r => r.Month) {
   let j;
   try { j = await viaFetch(tab); } catch (e) {
     try { j = await viaScript(tab); } catch (e2) { throw new Error('The Google Sheet could not be reached. Check your internet connection, and that the sheet is still shared as “Anyone with the link – Viewer”.'); }
@@ -225,10 +297,10 @@ async function readTab(tab) {
   if (j.status === 'error') throw new Error(`Google Sheets refused the “${tab}” tab. Check that the sheet is still shared as “Anyone with the link – Viewer”.`);
   const cols = j.table.cols.map(c => (c.label || '').trim());
   // Google quietly returns the first tab when a tab name is wrong, so check the headings.
-  const missing = COLUMNS[tab].filter(c => !cols.includes(c));
+  const missing = need.filter(c => !cols.includes(c));
   if (missing.length) throw new Error(`The “${tab}” tab is missing the column${missing.length > 1 ? 's' : ''} “${missing.join('”, “')}”. Check that the tab and its headings have not been renamed.`);
-  const rows = j.table.rows.map(r => { const o = {}; cols.forEach((c, i) => { if (c) { const v = r.c[i] ? r.c[i].v : null; o[c] = typeof v === 'string' ? v.trim() : v; } }); return o; }).filter(r => r.Month);
-  return {rows, raw: JSON.stringify(rows)};
+  const rows = j.table.rows.map(r => { const o = {}; cols.forEach((c, i) => { if (c) { const v = r.c[i] ? r.c[i].v : null; o[c] = typeof v === 'string' ? v.trim() : v; } }); return o; }).filter(keep);
+  return {rows, cols, raw: JSON.stringify(rows)};
 }
 
 async function load() {
@@ -236,7 +308,10 @@ async function load() {
   $('dot').className = 'dot load';
   if (DATA) $('status').textContent = 'Checking for changes…';
   try {
-    const tabs = Object.keys(COLUMNS), got = await Promise.all(tabs.map(readTab));
+    const tabs = Object.keys(COLUMNS);
+    const oilP = readTab(OIL_TAB, OIL_COLUMNS, r => r['Dealer Code']).then(x => x, e => ({error: e}));
+    const got = await Promise.all(tabs.map(t => readTab(t)));
+    loadOil(await oilP);
     const changed = !DATA || tabs.some((t, i) => got[i].raw !== RAW[t]);
     if (changed) {
       const d = {}; tabs.forEach((t, i) => d[t] = got[i].rows);
@@ -246,7 +321,7 @@ async function load() {
       const wasLatest = month && month === months[months.length - 1];
       DATA = d; months = ms;
       if (wasLatest || (month !== 'YTD' && !months.includes(month))) month = fromHash() && !wasLatest ? fromHash() : months[months.length - 1];
-      fillFilters(); render();
+      fillFilters(); if (view === 'inflow') render(); else if (view === 'gap') renderGap();
       document.body.classList.remove('boot');
     }
     lastOK = new Date();
@@ -259,6 +334,7 @@ async function load() {
   } finally { busy = false; }
 }
 const fromHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h === 'YTD' || months.includes(h) ? h : null; };
+const oilHash = () => { const h = decodeURIComponent(location.hash.slice(1)); return h.startsWith('oil') ? (h.slice(4) || null) : undefined; };
 
 // Calculations
 const inPeriod = r => month === 'YTD' ? months.includes(r.Month) : r.Month === month;
@@ -274,10 +350,11 @@ function totals(test) {
   // Likewise a month-level parts target in Monthly_2W ("Parts Revenue Target (Rs)") when dealers carry none.
   for (const r of c) { const p = num(r['Parts Revenue Target (Rs)']); if (p > 0 && !y.some(x => x.Month === r.Month && num(x['Parts Revenue Target (Rs)']) > 0)) revT += p; }
   const lyRev = sum(l,'LY Parts Revenue (Rs)');
-  return {tgt, act, ly, ach:div(act,tgt), gr: ly > 0 ? act/ly-1 : null, rev, revT, revAch:div(rev,revT), lyRev,
+  return {tgt, act, ly, ach:div(act,tgt), gap:act-tgt, g85:act-tgt*G85, gr: ly > 0 ? act/ly-1 : null, rev, revT, revAch:div(rev,revT), lyRev,
     epro:div(rev, revIn), lyEpro:div(lyRev, sum(l,'LY Inflow of Revenue Dealers'))};
 }
-function line(rows, T, A) { const tgt = sum(rows,T), act = sum(rows,A); return {tgt, act, ach:div(act,tgt), gap:act-tgt}; }
+const G85 = .85; // second achievement level shown beside the gap to target
+function line(rows, T, A) { const tgt = sum(rows,T), act = sum(rows,A); return {tgt, act, ach:div(act,tgt), gap:act-tgt, g85:act-tgt*G85}; }
 function dealerRows() {
   return [...groupBy(DATA.Dealer_Monthly.filter(inPeriod), r => r['Dealer Code'])].map(([code, rs]) => {
     const z = rs[rs.length-1], x = line(rs,'Inflow Target','Inflow Actual'), ly = sum(rs,'LY Inflow'), y = rs.filter(r => r['In Sp+Serv File'] === 'Yes'), rev = sum(y,'Parts Revenue (Rs)');
@@ -308,9 +385,10 @@ function chart(box, leg, series, rows, o) {
   const {max, ticks} = scale(Math.max(...rows.flatMap(r => series.map(s => r[s.k] || 0)), o.ref || 0, 1e-9));
   const bw = (W-L-R)/n, y = v => T + (H-T-B)*(1 - v/max), x = i => L + bw*(i+.5);
   let g = '';
-  rows.forEach((r, i) => { if (r.m === month) g += `<rect class="sel" x="${L+bw*i}" y="${T-8}" width="${bw}" height="${H-T-B+8}" rx="4"/>`; });
+  const cur = o.cur || month;
+  rows.forEach((r, i) => { if (r.m === cur) g += `<rect class="sel" x="${L+bw*i}" y="${T-8}" width="${bw}" height="${H-T-B+8}" rx="4"/>`; });
   for (let i = 0; i <= ticks; i++) { const v = max*i/ticks; g += `<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="var(--${i ? 'line' : 'axis'})"/><text x="${L-7}" y="${y(v)+4}" text-anchor="end">${o.tick(v)}</text>`; }
-  rows.forEach((r, i) => g += `<text x="${x(i)}" y="${H-6}" text-anchor="middle"${r.m === month ? ' style="fill:var(--ink);font-weight:650"' : ''}>${esc(r.m)}</text>`);
+  rows.forEach((r, i) => g += `<text x="${x(i)}" y="${H-6}" text-anchor="middle"${r.m === cur ? ' style="fill:var(--ink);font-weight:650"' : ''}>${esc(r.m)}</text>`);
   if (o.ref) g += `<line x1="${L}" x2="${W-R}" y1="${y(o.ref)}" y2="${y(o.ref)}" stroke="var(--ink2)" stroke-width="1.5" stroke-dasharray="6 4"/><text x="${W-R}" y="${y(o.ref)-5}" text-anchor="end">Target 100%</text>`;
   if (o.line) for (const s of series) {
     const p = rows.map((r, i) => r[s.k] == null ? null : [x(i), y(r[s.k])]).filter(Boolean);
@@ -325,12 +403,20 @@ function chart(box, leg, series, rows, o) {
     const r = rows[h.dataset.i];
     h.onmousemove = e => { const t = $('tip'); t.innerHTML = `<b>${esc(r.m)}</b>` + series.map(s => `<div><span><i style="background:var(--${s.c})"></i>${s.n}</span><span>${r[s.k] == null ? '–' : o.fmt(r[s.k])}</span></div>`).join(''); t.style.display = 'block'; t.style.left = Math.min(e.clientX+14, innerWidth-t.offsetWidth-8)+'px'; t.style.top = Math.min(e.clientY+14, innerHeight-t.offsetHeight-8)+'px'; };
     h.onmouseleave = () => $('tip').style.display = 'none';
-    h.onclick = () => setMonth(r.m);
+    h.onclick = () => (o.pick || setMonth)(r.m);
   });
 }
 
 const yr = m => ['Jan','Feb','Mar'].includes(m) ? CONFIG.fyStart+1 : CONFIG.fyStart;
 function setMonth(m) { month = m; history.replaceState(null, '', '#' + m); render(); }
+function setView(v) {
+  view = v; for (const b of document.querySelectorAll('.views button[data-v]')) b.setAttribute('aria-selected', b.dataset.v === v);
+  $('vInflow').hidden = v !== 'inflow'; $('vOil').hidden = v !== 'oil'; $('vGap').hidden = v !== 'gap';
+  document.querySelectorAll('.fInflow').forEach(e => e.hidden = v !== 'inflow'); document.querySelectorAll('.fOil').forEach(e => e.hidden = v !== 'oil' && !(v === 'gap' && gMeasure === 'oil'));
+  $('title').textContent = v === 'oil' ? 'TVS Lanka – 2W Oil Sales Dashboard' : v === 'gap' ? 'TVS Lanka – 2W Gap to Target' : 'TVS Lanka – 2W Service Inflow Dashboard';
+  history.replaceState(null, '', '#' + (v === 'oil' ? 'oil' + (oMonth ? '-' + oMonth : '') : v === 'gap' ? 'gap-' + gMeasure : month || ''));
+  if (v === 'oil') renderOil(); else if (v === 'gap') renderGap(); else if (DATA) render();
+}
 
 function renderCharts() {
   const rows = months.map(m => ({m, ...totals(r => r.Month === m)}));
@@ -340,11 +426,11 @@ function renderCharts() {
   chart('c3','l3',[{k:'epro',n:'This year',c:'actual'},{k:'lyEpro',n:'Last year',c:'ly'}],rows,{line:1,tick:int,fmt:v => 'Rs '+int(v),label:'EPRO by month'});
   chart('c4','l4',[{k:'ach',n:'Inflow',c:'actual'},{k:'revAch',n:'Parts revenue',c:'rev'}],rows,{line:1,ref:1,tick:v => Math.round(v*100)+'%',fmt:achText,label:'Achievement by month'});
   const y = {m:'YTD', ...totals(r => months.includes(r.Month))};
-  table('tMonth',[{k:'m',h:'Month',t:1},{k:'tgt',h:'Inflow target'},{k:'act',h:'Inflow actual'},{k:'ach',h:'Achievement',f:pill},{k:'ly',h:'Last year'},{k:'gr',h:'Growth',f:grow},{k:'revT',h:'Parts target (Rs Mn)',f:mn},{k:'rev',h:'Parts revenue (Rs Mn)',f:mn},{k:'revAch',h:'Achievement',f:pill},{k:'epro',h:'EPRO (Rs)'},{k:'lyEpro',h:'LY EPRO (Rs)'}],rows,y);
+  table('tMonth',[{k:'m',h:'Month',t:1},{k:'tgt',h:'Inflow target'},{k:'act',h:'Inflow actual'},{k:'ach',h:'Achievement',f:pill},{k:'g85',h:'Gap to 85%',f:signed},{k:'gap',h:'Gap to 100%',f:signed},{k:'ly',h:'Last year'},{k:'gr',h:'Growth',f:grow},{k:'revT',h:'Parts target (Rs Mn)',f:mn},{k:'rev',h:'Parts revenue (Rs Mn)',f:mn},{k:'revAch',h:'Achievement',f:pill},{k:'epro',h:'EPRO (Rs)'},{k:'lyEpro',h:'LY EPRO (Rs)'}],rows,y);
 }
 
 function renderTables() {
-  const base = [{k:'tgt',h:'Target'},{k:'act',h:'Actual'},{k:'ach',h:'Achievement',f:pill},{k:'gap',h:'Gap to target',f:signed}], bar = {k:'ach',h:'0% to 125%, line = target',f:meter,x:1,t:1};
+  const base = [{k:'tgt',h:'Target'},{k:'act',h:'Actual'},{k:'ach',h:'Achievement',f:pill},{k:'g85',h:'Gap to 85%',f:signed},{k:'gap',h:'Gap to 100%',f:signed}], bar = {k:'ach',h:'0% to 125%, line = target',f:meter,x:1,t:1};
   const rm = DATA.RM_Monthly.filter(inPeriod);
   table('tRM',[{k:'n',h:'RM / outlet',t:1},{k:'ch',h:'Channel',t:1},...base,bar],[...groupBy(rm, r => r['RM / Outlet'])].map(([n, rs]) => ({n, ch:rs[0].Channel, ...line(rs,'Target','Actual')})),{n:'Total',ch:'',...line(rm,'Target','Actual')});
   const se = DATA.SE_Monthly.filter(inPeriod), all = dealerRows(), own = r => /company own/i.test(r.cat || '');
@@ -377,7 +463,7 @@ function renderTables() {
     renderTables(); $('dealers').scrollIntoView({behavior:'smooth'}); });
 }
 let shown = [];
-function agg(n, ds, ly) { const x = {tgt:0,act:0,rev:0,ri:0}; for (const d of ds) { x.tgt += d.tgt; x.act += d.act; x.rev += d.rev || 0; x.ri += d.ri; } return {n, cnt:ds.length, tgt:x.tgt, act:x.act, ach:div(x.act,x.tgt), gap:x.act-x.tgt, ly, gr: ly > 0 ? x.act/ly-1 : null, rev:x.rev, epro:div(x.rev,x.ri)}; }
+function agg(n, ds, ly) { const x = {tgt:0,act:0,rev:0,ri:0}; for (const d of ds) { x.tgt += d.tgt; x.act += d.act; x.rev += d.rev || 0; x.ri += d.ri; } return {n, cnt:ds.length, tgt:x.tgt, act:x.act, ach:div(x.act,x.tgt), gap:x.act-x.tgt, g85:x.act-x.tgt*G85, ly, gr: ly > 0 ? x.act/ly-1 : null, rev:x.rev, epro:div(x.rev,x.ri)}; }
 
 function render() {
   const T = totals(inPeriod), ytd = month === 'YTD', first = months[0], last = months[months.length-1], fy = `${CONFIG.fyStart}/${String(CONFIG.fyStart+1).slice(2)}`;
@@ -412,21 +498,190 @@ function fillFilters() {
   f('fDist','District','All districts'); f('fSE','SE','All executives', seName); f('fDistSE','SE','All executives', seName); f('fCat','Category','All categories');
 }
 
+
+// ---------- Oil view (reads the Oil_2W tab) ----------
+const MON = ['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'];
+let OIL = null, oilRaw = null, oMonths = [], oMonth = null, oShown = [];
+const oSort = {oDealer:{k:'act',d:-1}};
+Object.assign(sort, oSort);
+const L = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
+function loadOil(res) {
+  if (res.error) { OIL = null; oMonths = []; $('oMsg').textContent = res.error.message; $('oMsg').hidden = false; if (view === 'oil') renderOil(); return; }
+  $('oMsg').hidden = true;
+  if (res.raw === oilRaw && OIL) return;
+  oilRaw = res.raw;
+  const ms = MON.filter(m => res.cols.includes(m + ' Target (L)') || res.cols.includes(m + ' Actual (L)'));
+  // one record per dealer per month
+  const recs = [];
+  for (const r of res.rows) for (const m of ms) {
+    const t = num(r[m + ' Target (L)']), a = num(r[m + ' Actual (L)']);
+    recs.push({code:r['Dealer Code'], name:r.Dealer, town:r.Town || '', dist:r.District || '', se:r.SE || '', rm:r.RM || '', cat:r.Category || 'Dealer', m, tgt:t, act:a});
+  }
+  OIL = recs;
+  const was = oMonth, wasLatest = !was || was === oMonths[oMonths.length - 1];
+  oMonths = ms.filter(m => recs.some(r => r.m === m && r.act > 0));
+  if (wasLatest || (was !== 'YTD' && !oMonths.includes(was))) oMonth = oMonths[oMonths.length - 1] || null;
+  fillOilFilters();
+  if (view === 'oil') renderOil(); else if (view === 'gap' && gMeasure === 'oil') renderGap();
+}
+const oIn = r => oMonth === 'YTD' ? oMonths.includes(r.m) : r.m === oMonth;
+const own = r => /company own/i.test(r.cat);
+function oAgg(rows) { const tgt = rows.reduce((s, r) => s + r.tgt, 0), act = rows.reduce((s, r) => s + r.act, 0); return {tgt, act, ach:div(act, tgt), gap:act - tgt, g85:act - tgt*G85}; }
+function oDealers(rows) {
+  return [...groupBy(rows, r => r.code)].map(([code, rs]) => { const z = rs[rs.length - 1]; return {code, name:z.name, town:z.town, dist:z.dist, se:z.se, rm:z.rm, cat:z.cat, ...oAgg(rs)}; });
+}
+function setOilMonth(m) { oMonth = m; history.replaceState(null, '', '#oil-' + m); renderOil(); }
+function renderOil() {
+  if (!OIL || !oMonths.length) {
+    $('months').innerHTML = ''; $('showing').textContent = '';
+    if (!OIL && $('oMsg').hidden) { $('oMsg').textContent = 'Loading oil figures…'; $('oMsg').hidden = false; }
+    else if (OIL) { $('oMsg').textContent = 'The “Oil_2W” tab has no month with oil sales yet.'; $('oMsg').hidden = false; }
+    return;
+  }
+  const ytd = oMonth === 'YTD', first = oMonths[0], last = oMonths[oMonths.length - 1], fy = `${CONFIG.fyStart}/${String(CONFIG.fyStart+1).slice(2)}`;
+  $('sub').textContent = `FY ${fy} · oil ${first} to ${last}`;
+  $('months').innerHTML = [...oMonths,'YTD'].map(m => `<button type="button" aria-pressed="${m === oMonth}" data-m="${esc(m)}">${esc(m)}</button>`).join('');
+  $('months').querySelectorAll('button').forEach(b => b.onclick = () => { setOilMonth(b.dataset.m); $('months').querySelector('[aria-pressed=true]').focus(); });
+  $('showing').textContent = ytd ? `${first}–${last} ${yr(last)}, litres` : `${oMonth} ${yr(oMonth)}, litres`;
+  const rows = OIL.filter(oIn), T = oAgg(rows), N = oAgg(rows.filter(r => !own(r))), C = oAgg(rows.filter(r => r.code === 'C14'));
+  const ds = oDealers(rows.filter(r => !own(r))), wt = ds.filter(d => d.tgt > 0), hit = wt.filter(d => d.act >= d.tgt).length, low = wt.filter(d => d.act < d.tgt * .3).length;
+  const kpi = (l, v, n) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
+  $('oKpis').innerHTML = kpi('2W oil sales (L)', L(T.act), `Target ${L(T.tgt)} L`)
+    + kpi('Achievement', pct(T.ach), T.act >= T.tgt ? `${L(T.act - T.tgt)} L above target` : `${L(T.tgt - T.act)} L short of target`)
+    + kpi('Dealer network', pct(N.ach), `${L(N.act)} of ${L(N.tgt)} L`)
+    + kpi('Network gap to 85%', signed(N.g85), `85% of network target = ${L(N.tgt * G85)} L · excludes C14, MUL, Darga`)
+    + kpi('C14', pct(C.ach), `${L(C.act)} of ${L(C.tgt)} L`)
+    + kpi('Dealers at or above target', hit, `of ${wt.length} with a target · ${low} below 30%`);
+  renderOilCharts(); renderOilTables();
+  $('checks').textContent = '';
+}
+function renderOilCharts() {
+  const rows = oMonths.map(m => { const rs = OIL.filter(r => r.m === m), t = oAgg(rs), n = oAgg(rs.filter(r => !own(r))); return {m, tgt:t.tgt, act:t.act, ach:t.ach, gap:t.gap, g85:t.g85, nTgt:n.tgt, nAct:n.act, nAch:n.ach}; });
+  const k = v => v >= 1000 || v === 0 ? (v/1000).toLocaleString('en-US') + (v ? 'K' : '') : L(v);
+  chart('oc1','ol1',[{k:'tgt',n:'Target',c:'target'},{k:'act',n:'Actual',c:'actual'}],rows,{tick:k,fmt:v => L(v) + ' L',label:'2W oil sales by month',cur:oMonth,pick:setOilMonth});
+  chart('oc2','ol2',[{k:'ach',n:'Total',c:'actual'},{k:'nAch',n:'Dealer network',c:'rev'}],rows,{line:1,ref:1,tick:v => Math.round(v*100) + '%',fmt:pct,label:'Oil achievement by month',cur:oMonth,pick:setOilMonth});
+  const all = OIL.filter(r => oMonths.includes(r.m)), t = oAgg(all), n = oAgg(all.filter(r => !own(r)));
+  table('oMonth',[{k:'m',h:'Month',t:1},{k:'tgt',h:'Target (L)'},{k:'act',h:'Actual (L)'},{k:'ach',h:'Achievement',f:pill},{k:'g85',h:'Gap to 85% (L)',f:signed},{k:'gap',h:'Gap to 100% (L)',f:signed},{k:'nTgt',h:'Network target (L)'},{k:'nAct',h:'Network actual (L)'},{k:'nAch',h:'Network achievement',f:pill}],rows,{m:'YTD',...t,nTgt:n.tgt,nAct:n.act,nAch:n.ach});
+}
+function renderOilTables() {
+  const rows = OIL.filter(oIn), base = [{k:'tgt',h:'Target (L)'},{k:'act',h:'Actual (L)'},{k:'ach',h:'Achievement',f:pill},{k:'g85',h:'Gap to 85% (L)',f:signed},{k:'gap',h:'Gap to 100% (L)',f:signed}], bar = {k:'ach',h:'0% to 125%, line = target',f:meter,x:1,t:1};
+  const dl = rows.filter(r => !own(r));
+  const rm = [...groupBy(dl, r => r.rm)].map(([n, rs]) => ({n, ch:'Dealer network', ...oAgg(rs)}));
+  const co = [...groupBy(rows.filter(own), r => r.name)].map(([n, rs]) => ({n, ch:'Company own', ...oAgg(rs)})).filter(r => r.tgt || r.act);
+  table('oRM',[{k:'n',h:'RM / outlet',t:1},{k:'ch',h:'Channel',t:1},...base,bar],[...rm, ...co],{n:'Total',ch:'',...oAgg(rows)});
+  const order = [...new Set(OIL.filter(r => !own(r)).map(r => r.se))];
+  const se = [...groupBy(dl, r => r.se)].map(([n, rs]) => { const d = oDealers(rs); return {n, rm:rs[0].rm, ar:[...new Set(d.map(x => x.dist).filter(Boolean))].sort().join(' / '), cnt:d.length, low:d.filter(x => x.tgt > 0 && x.act < x.tgt * .3).length, ...oAgg(rs)}; }).sort((a, b) => order.indexOf(a.n) - order.indexOf(b.n));
+  table('oSE',[{k:'n',h:'Sales executive',t:1},{k:'rm',h:'RM',t:1},{k:'ar',h:'Area',t:1},{k:'cnt',h:'Dealers'},...base,{k:'low',h:'Dealers below 30%'}],se,{n:'Dealer network',rm:'',ar:'',cnt:se.reduce((s, r) => s + r.cnt, 0),low:se.reduce((s, r) => s + r.low, 0),...oAgg(dl)});
+  const q = $('oq').value.trim().toLowerCase(), fd = $('oDist').value, fs = $('oSEf').value, fa = $('oAch').value;
+  const all = oDealers(rows).filter(d => d.tgt || d.act || !own(d));
+  oShown = all.filter(r => (!q || (r.name + ' ' + r.code + ' ' + r.town).toLowerCase().includes(q)) && (!fd || r.dist === fd) && (!fs || r.se === fs) && (!fa || (fa === 'none' ? r.act === 0 : r.ach != null && (fa === 'hit' ? r.ach >= 1 : fa === 'miss' ? r.ach < 1 : r.ach < .3))));
+  $('oCount').textContent = oShown.length === all.length ? `${all.length} dealers and outlets` : `${oShown.length} of ${all.length} dealers and outlets`;
+  table('oDealer',[{k:'name',h:'Dealer',t:1,f:(v, r) => `${esc(v)}<div class="muted">${esc(r.code)}</div>`},{k:'se',h:'SE',t:1},{k:'rm',h:'RM',t:1},{k:'town',h:'Town',t:1},{k:'dist',h:'District',t:1},...base],oShown,oShown.length ? {name:'Total',code:'',se:'',rm:'',town:'',dist:'',...oAgg(oShown)} : null);
+}
+function fillOilFilters() {
+  const f = (id, k, label) => { const e = $(id), v = e.value, o = [...new Set(OIL.filter(r => !own(r)).map(r => r[k]))].filter(Boolean).sort(); e.innerHTML = `<option value="">${label}</option>` + o.map(x => `<option>${esc(x)}</option>`).join(''); if (o.includes(v)) e.value = v; };
+  f('oDist','dist','All districts'); f('oSEf','se','All executives');
+}
+$('oKey').innerHTML = '<span class="pill p1">100% or more</span><span class="pill p2">90–99%</span><span class="pill p3">80–89%</span><span class="pill p4">Below 80%</span>';
+['oDist','oSEf','oAch'].forEach(i => $(i).onchange = renderOilTables); $('oq').oninput = renderOilTables;
+$('oCsv').onclick = () => {
+  const safe = v => { let s = v == null ? '' : typeof v === 'number' ? String(Math.round(v*1e4)/1e4) : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const c = [['code','Dealer Code'],['name','Dealer'],['se','SE'],['rm','RM'],['town','Town'],['dist','District'],['tgt','Oil Target (L)'],['act','Oil Actual (L)'],['ach','Achievement'],['g85','Gap to 85% (L)'],['gap','Gap to 100% (L)']];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [c.map(x => safe(x[1])).join(), ...oShown.map(r => c.map(x => safe(r[x[0]])).join())].join('\r\n')], {type:'text/csv'}));
+  a.download = `2W_oil_${oMonth}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
+
+// ---------- Gap to target view: inflow or oil, gap to 85% and to 100% ----------
+Object.assign(sort, {gRM:{k:'gap',d:1}, gSE:{k:'gap',d:1}, gDist:{k:'gap',d:1}, gDealer:{k:'gap',d:1}});
+let gShown = [];
+function gData() { // rows for the chosen measure and its selected month
+  const add = r => ({...r, lvl85:r.tgt*G85, ach:div(r.act, r.tgt), gap:r.act - r.tgt, g85:r.act - r.tgt*G85});
+  const sumUp = (n, rs, extra = {}) => add({n, tgt:rs.reduce((s, r) => s + r.tgt, 0), act:rs.reduce((s, r) => s + r.act, 0), cnt:rs.length, ...extra});
+  if (gMeasure === 'oil') {
+    if (!OIL || !oMonths.length) return null;
+    const rows = OIL.filter(oIn), dl = rows.filter(r => !own(r)), ds = oDealers(dl).map(add), co = oDealers(rows.filter(own)).filter(d => d.tgt || d.act).map(d => add({...d, n:d.name, ch:'Company own'}));
+    return {unit:' (L)', months:oMonths, cur:oMonth, pick:m => { oMonth = m; renderGap(); },
+      rm:[...[...groupBy(ds, d => d.rm)].map(([n, x]) => sumUp(n, x, {ch:'Dealer network'})), ...co],
+      se:[...groupBy(ds, d => d.se)].map(([n, x]) => sumUp(n, x, {rm:x[0].rm})),
+      dist:[...[...groupBy(ds, d => d.dist || 'District not set')].map(([n, x]) => sumUp(n, x)), ...co.map(c => ({...c, n:c.n + ' (company own)', cnt:1}))],
+      dealers:[...ds, ...co.map(c => ({...c, se:'', rm:'Company own'}))], total:sumUp('Total', [...ds, ...co]), net:sumUp('Network', ds)};
+  }
+  if (!DATA) return null;
+  const rm = [...groupBy(DATA.RM_Monthly.filter(inPeriod), r => r['RM / Outlet'])].map(([n, rs]) => add({n, ch:rs[0].Channel, tgt:sum(rs,'Target'), act:sum(rs,'Actual')}));
+  const se = [...groupBy(DATA.SE_Monthly.filter(inPeriod), r => r.SE)].map(([n, rs]) => add({n, rm:rs[rs.length-1].RM || '', tgt:sum(rs,'Target'), act:sum(rs,'Actual')})).filter(r => r.tgt || r.act);
+  const ds = dealerRows().map(d => add({...d, n:d.name}));
+  const isOwn = d => /company own/i.test(d.cat || '');
+  const dist = [...groupBy(ds, d => isOwn(d) ? d.name + ' (company own)' : d.dist)].map(([n, x]) => sumUp(n, x));
+  const T = totals(inPeriod);
+  return {unit:'', months, cur:month, pick:m => { month = m; renderGap(); }, rm, se, dist, dealers:ds, net:sumUp('Network', ds.filter(d => !isOwn(d))), total:add({n:'Total', tgt:T.tgt, act:T.act, cnt:ds.length})};
+}
+function renderGap() {
+  document.querySelectorAll('[data-g]').forEach(b => b.setAttribute('aria-selected', b.dataset.g === gMeasure));
+  document.querySelectorAll('.fOil').forEach(e => e.hidden = gMeasure !== 'oil');
+  const D = gData();
+  if (!D) { $('gMsg').textContent = gMeasure === 'oil' && $('oMsg').textContent && !$('oMsg').hidden ? $('oMsg').textContent : 'Loading…'; $('gMsg').hidden = false; return; }
+  $('gMsg').hidden = true;
+  const u = D.unit, uk = u ? ' L' : '', ytd = D.cur === 'YTD';
+  $('months').innerHTML = [...D.months,'YTD'].map(m => `<button type="button" aria-pressed="${m === D.cur}" data-m="${esc(m)}">${esc(m)}</button>`).join('');
+  $('months').querySelectorAll('button').forEach(b => b.onclick = () => { D.pick(b.dataset.m); $('months').querySelector('[aria-pressed=true]').focus(); });
+  $('showing').textContent = (gMeasure === 'oil' ? 'Oil, litres · ' : 'Inflow · ') + (ytd ? `${D.months[0]}–${D.months[D.months.length-1]} ${yr(D.months[D.months.length-1])}` : `${D.cur} ${yr(D.cur)}`);
+  $('sub').textContent = `FY ${CONFIG.fyStart}/${String(CONFIG.fyStart+1).slice(2)} · gap to 85% and 100% of target`;
+  const T = D.total, wt = D.dealers.filter(d => d.tgt > 0 && !/company own/i.test(d.cat || '') && d.rm !== 'Company own'), b85 = wt.filter(d => d.ach < G85), b100 = wt.filter(d => d.ach < 1);
+  const need = (rs, k) => rs.reduce((s, d) => s + Math.max(0, -d[k]), 0);
+  const kpi = (l, v, n) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
+  $('gKpis').innerHTML = kpi('Achievement', pct(T.ach), `${int(T.act)} of ${int(T.tgt)}${uk}`)
+    + kpi('Gap to 85%', signed(T.g85), `85% of target = ${int(T.lvl85)}${uk}`)
+    + kpi('Gap to 100%', signed(T.gap), `Target ${int(T.tgt)}${uk}`)
+    + kpi('Network gap to 85%', signed(D.net.g85), `85% of ${int(D.net.tgt)}${uk} · dealers only, excludes ${gMeasure === 'oil' ? 'C14, MUL, Darga' : 'C14, Darga'}`)
+    + kpi('Dealers below 85%', b85.length, `of ${wt.length} with a target · they need ${int(need(b85,'g85'))}${uk} to reach 85%`)
+    + kpi('Dealers below 100%', b100.length, `they need ${int(need(b100,'gap'))}${uk} to reach target`);
+  const base = [{k:'tgt',h:'Target' + u},{k:'act',h:'Actual' + u},{k:'ach',h:'Achievement',f:pill},{k:'lvl85',h:'85% of target' + u},{k:'g85',h:'Gap to 85%' + u,f:signed},{k:'gap',h:'Gap to 100%' + u,f:signed}];
+  table('gRM',[{k:'n',h:'RM / outlet',t:1},{k:'ch',h:'Channel',t:1},...base],D.rm,{...T, ch:''});
+  table('gSE',[{k:'n',h:'Sales executive',t:1},{k:'rm',h:'RM',t:1},...base],D.se,{...D.se.reduce((a, r) => ({tgt:a.tgt + r.tgt, act:a.act + r.act}), {tgt:0, act:0}), n:'Total', rm:'', ...(x => ({ach:div(x.act,x.tgt), lvl85:x.tgt*G85, gap:x.act-x.tgt, g85:x.act-x.tgt*G85}))(D.se.reduce((a, r) => ({tgt:a.tgt + r.tgt, act:a.act + r.act}), {tgt:0, act:0}))});
+  table('gDist',[{k:'n',h:'District',t:1},{k:'cnt',h:'Dealers'},...base],D.dist,{...T});
+  const q = $('gq').value.trim().toLowerCase(), fs = $('gSEf').value, f = $('gF').value;
+  const ses = [...new Set(D.dealers.map(d => d.se).filter(Boolean))].sort(), keep = $('gSEf').value;
+  $('gSEf').innerHTML = '<option value="">All executives</option>' + ses.map(x => `<option>${esc(x)}</option>`).join(''); if (ses.includes(keep)) $('gSEf').value = keep;
+  gShown = D.dealers.filter(d => (!q || (d.name + ' ' + d.code + ' ' + (d.town || '')).toLowerCase().includes(q)) && (!fs || d.se === fs) && (!f || (d.tgt > 0 && (f === '85' ? d.ach < G85 : f === '100' ? d.ach < 1 : d.ach >= 1))));
+  $('gCount').textContent = gShown.length === D.dealers.length ? `${D.dealers.length} dealers` : `${gShown.length} of ${D.dealers.length} dealers`;
+  const st = gShown.reduce((a, d) => ({tgt:a.tgt + d.tgt, act:a.act + d.act}), {tgt:0, act:0});
+  table('gDealer',[{k:'name',h:'Dealer',t:1,f:(v, r) => `${esc(v)}<div class="muted">${esc(r.code)}</div>`},{k:'se',h:'SE',t:1},{k:'dist',h:'District',t:1},...base],gShown,gShown.length ? {name:'Total', code:'', se:'', dist:'', ...st, ach:div(st.act, st.tgt), lvl85:st.tgt*G85, gap:st.act-st.tgt, g85:st.act-st.tgt*G85} : null);
+  $('checks').textContent = '';
+}
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gMeasure = b.dataset.g; history.replaceState(null, '', '#gap-' + gMeasure); renderGap(); });
+['gSEf','gF'].forEach(i => $(i).onchange = renderGap); $('gq').oninput = renderGap;
+$('gCsv').onclick = () => {
+  const safe = v => { let s = v == null ? '' : typeof v === 'number' ? String(Math.round(v*1e4)/1e4) : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
+  const c = [['code','Dealer Code'],['name','Dealer'],['se','SE'],['dist','District'],['tgt','Target'],['act','Actual'],['ach','Achievement'],['lvl85','85% of Target'],['g85','Gap to 85%'],['gap','Gap to 100%']];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + [c.map(x => safe(x[1])).join(), ...gShown.map(r => c.map(x => safe(r[x[0]])).join())].join('\r\n')], {type:'text/csv'}));
+  a.download = `2W_gap_${gMeasure}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+};
+
 // Controls
 $('key').innerHTML = '<span class="pill p1">100% or more</span><span class="pill p2">90–99%</span><span class="pill p3">80–89%</span><span class="pill p4">Below 80%</span>';
 $('src').href = `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/edit`;
 $('refresh').onclick = load;
+document.querySelectorAll('.views button[data-v]').forEach(b => b.onclick = () => setView(b.dataset.v));
 ['fDist','fSE','fDistSE','fCat','fAch'].forEach(i => $(i).onchange = renderTables); $('q').oninput = renderTables;
 $('csv').onclick = () => {
   const safe = v => { let s = v == null ? '' : typeof v === 'number' ? String(Math.round(v*1e4)/1e4) : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
-  const c = [['code','Dealer Code'],['name','Dealer'],['cat','Category'],['se','SE'],['town','Town'],['dist','District'],['tgt','Inflow Target'],['act','Inflow Actual'],['ach','Achievement'],['gap','Gap'],['ly','LY Inflow'],['gr','Growth vs LY'],['rev','Parts Revenue (Rs)'],['epro','EPRO (Rs)']];
+  const c = [['code','Dealer Code'],['name','Dealer'],['cat','Category'],['se','SE'],['town','Town'],['dist','District'],['tgt','Inflow Target'],['act','Inflow Actual'],['ach','Achievement'],['g85','Gap to 85%'],['gap','Gap to 100%'],['ly','LY Inflow'],['gr','Growth vs LY'],['rev','Parts Revenue (Rs)'],['epro','EPRO (Rs)']];
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['﻿' + [c.map(x => safe(x[1])).join(), ...shown.map(r => c.map(x => safe(r[x[0]])).join())].join('\r\n')], {type:'text/csv'}));
   a.download = `2W_dealers_${month}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
 };
-addEventListener('hashchange', () => { const h = DATA && fromHash(); if (h && h !== month) { month = h; render(); } });
-let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => DATA && renderCharts(), 150); });
+addEventListener('hashchange', () => {
+  const hh = decodeURIComponent(location.hash.slice(1));
+  if (hh.startsWith('gap')) { gMeasure = hh.includes('oil') ? 'oil' : 'inflow'; setView('gap'); return; }
+  const o = oilHash();
+  if (o !== undefined) { if (o && oMonths.includes(o) || o === 'YTD') oMonth = o; if (view !== 'oil') setView('oil'); else renderOil(); return; }
+  if (view !== 'inflow') setView('inflow');
+  const h = DATA && fromHash(); if (h && h !== month) { month = h; render(); } });
+let rt; addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => view === 'gap' ? null : view === 'oil' ? OIL && renderOilCharts() : DATA && renderCharts(), 150); });
 setInterval(() => { if (!document.hidden) load(); }, CONFIG.refreshSeconds * 1000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && lastOK && Date.now()-lastOK > 10000) load(); });
+if (decodeURIComponent(location.hash.slice(1)).startsWith('gap')) { gMeasure = location.hash.includes('oil') ? 'oil' : 'inflow'; setView('gap'); }
+else if (oilHash() !== undefined) { const o = oilHash(); if (o) oMonth = o; setView('oil'); }
 load();
 </script>
 </body>
