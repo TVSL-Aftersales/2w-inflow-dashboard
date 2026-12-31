@@ -649,7 +649,7 @@ function renderGap() {
   const need = (rs, k) => rs.reduce((s, d) => s + Math.max(0, -d[k]), 0);
   const kpi = (l, v, n) => `<div class="card kpi"><div class="l">${l}</div><div class="v">${v}</div><div class="n">${n}</div></div>`;
   $('gKpis').innerHTML = kpi('Achievement', pct(T.ach), `${int(T.act)} of ${int(T.tgt)}${uk}`)
-    + kpi('Gap to 85%', signed(T.g85), `85% of target = ${int(T.lvl85)}${uk}`)
+    + kpi(`Total gap to 85% (incl. ${gMeasure === 'oil' ? 'C14, MUL' : 'C14, Darga'})`, signed(T.g85), `85% of target = ${int(T.lvl85)}${uk}`)
     + kpi('Gap to 100%', signed(T.gap), `Target ${int(T.tgt)}${uk}`)
     + kpi('Network gap to 85%', signed(D.net.g85), `85% of ${int(D.net.tgt)}${uk} · dealers only, excludes ${gMeasure === 'oil' ? 'C14, MUL, Darga' : 'C14, Darga'}`)
     + kpi('Dealers below 85%', b85.length, `of ${wt.length} with a target · they need ${int(need(b85,'g85'))}${uk} to reach 85%`)
