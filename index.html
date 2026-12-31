@@ -303,10 +303,26 @@ async function readTab(tab, need = COLUMNS[tab], keep = r => r.Month) {
   return {rows, cols, raw: JSON.stringify(rows)};
 }
 
+// Top-right status: inflow shows the live check; oil shows the time of the IFS list the figures came from
+// (the "Last Sync" column of the Oil_2W tab).
+let liveText = 'Loading from Google Sheets…', oilSync = '';
+const oilSide = () => view === 'oil' || (view === 'gap' && gMeasure === 'oil');
+function setLive(t) { liveText = t; paintStatus(); }
+function paintStatus() {
+  const o = oilSide(); $('dot').style.display = o ? 'none' : '';
+  $('status').textContent = o ? (oilSync ? 'Last sync · ' + oilSync : 'Last sync not set') : liveText;
+}
+function syncText(v) {
+  if (v == null || v === '') return '';
+  const m = /^Date\((\d+),(\d+),(\d+)(?:,(\d+),(\d+))?/.exec(String(v));
+  if (!m) return String(v);
+  const pad = n => String(n).padStart(2, '0');
+  return `${+m[3]} ${MON[(+m[2] + 9) % 12]} ${m[1]}` + (m[4] != null ? `, ${pad(m[4])}:${pad(m[5])}` : '');
+}
 async function load() {
   if (busy) return; busy = true;
   $('dot').className = 'dot load';
-  if (DATA) $('status').textContent = 'Checking for changes…';
+  if (DATA) setLive('Checking for changes…');
   try {
     const tabs = Object.keys(COLUMNS);
     const oilP = readTab(OIL_TAB, OIL_COLUMNS, r => r['Dealer Code']).then(x => x, e => ({error: e}));
@@ -326,10 +342,10 @@ async function load() {
     }
     lastOK = new Date();
     $('dot').className = 'dot'; $('msg').hidden = true;
-    $('status').textContent = 'Live · checked ' + lastOK.toLocaleTimeString('en-GB');
+    setLive('Live · checked ' + lastOK.toLocaleTimeString('en-GB'));
   } catch (e) {
     $('dot').className = 'dot err';
-    $('status').textContent = lastOK ? 'Not updating · last data ' + lastOK.toLocaleTimeString('en-GB') : 'No data';
+    setLive(lastOK ? 'Not updating · last data ' + lastOK.toLocaleTimeString('en-GB') : 'No data');
     $('msg').textContent = e.message; $('msg').hidden = false;
   } finally { busy = false; }
 }
@@ -415,6 +431,7 @@ function setView(v) {
   document.querySelectorAll('.fInflow').forEach(e => e.hidden = v !== 'inflow'); document.querySelectorAll('.fOil').forEach(e => e.hidden = v !== 'oil' && !(v === 'gap' && gMeasure === 'oil'));
   $('title').textContent = v === 'oil' ? 'TVS Lanka – 2W Oil Sales Dashboard' : v === 'gap' ? 'TVS Lanka – 2W Gap to Target' : 'TVS Lanka – 2W Service Inflow Dashboard';
   history.replaceState(null, '', '#' + (v === 'oil' ? 'oil' + (oMonth ? '-' + oMonth : '') : v === 'gap' ? 'gap-' + gMeasure : month || ''));
+  paintStatus();
   if (v === 'oil') renderOil(); else if (v === 'gap') renderGap(); else if (DATA) render();
 }
 
@@ -508,6 +525,7 @@ const L = v => v == null ? '–' : Math.round(v).toLocaleString('en-US');
 function loadOil(res) {
   if (res.error) { OIL = null; oMonths = []; $('oMsg').textContent = res.error.message; $('oMsg').hidden = false; if (view === 'oil') renderOil(); return; }
   $('oMsg').hidden = true;
+  oilSync = syncText(res.rows.map(r => r['Last Sync']).find(v => v != null && v !== '')); paintStatus();
   if (res.raw === oilRaw && OIL) return;
   oilRaw = res.raw;
   const ms = MON.filter(m => res.cols.includes(m + ' Target (L)') || res.cols.includes(m + ' Actual (L)'));
@@ -649,7 +667,7 @@ function renderGap() {
   table('gDealer',[{k:'name',h:'Dealer',t:1,f:(v, r) => `${esc(v)}<div class="muted">${esc(r.code)}</div>`},{k:'se',h:'SE',t:1},{k:'dist',h:'District',t:1},...base],gShown,gShown.length ? {name:'Total', code:'', se:'', dist:'', ...st, ach:div(st.act, st.tgt), lvl85:st.tgt*G85, gap:st.act-st.tgt, g85:st.act-st.tgt*G85} : null);
   $('checks').textContent = '';
 }
-document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gMeasure = b.dataset.g; history.replaceState(null, '', '#gap-' + gMeasure); renderGap(); });
+document.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gMeasure = b.dataset.g; history.replaceState(null, '', '#gap-' + gMeasure); paintStatus(); renderGap(); });
 ['gSEf','gF'].forEach(i => $(i).onchange = renderGap); $('gq').oninput = renderGap;
 $('gCsv').onclick = () => {
   const safe = v => { let s = v == null ? '' : typeof v === 'number' ? String(Math.round(v*1e4)/1e4) : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };

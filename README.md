@@ -26,6 +26,9 @@ The **Oil** button at the top switches to 2W oil (lubricant) targets and actuals
 It reads the `Oil_2W` tab: one row per dealer (plus C14, MUL and the Darga outlet as `Company Own`),
 with the columns `Dealer Code`, `Dealer`, `Town`, `District`, `SE`, `RM`, `Category`, then
 `<Mon> Target (L)` and `<Mon> Actual (L)` for each month (e.g. `Dec Target (L)`, `Dec Actual (L)`).
+Optional `Last Sync` column: put the time of the IFS list the figures came from in its first data row
+(cell Z2, e.g. `31 Dec 2026 18:10`). The Oil view and the oil side of Gap to target show it at the top
+instead of the live check.
 To add a month, add its two columns. A month appears once it has some actual litres.
 If the `Oil_2W` tab is missing or renamed, only the Oil view shows a message; the inflow view keeps working.
 Link straight to the Oil view with `#oil` (or `#oil-Dec` for a month).
