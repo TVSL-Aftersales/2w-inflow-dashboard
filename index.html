@@ -137,7 +137,7 @@ body.boot .content{visibility:hidden}
     <div class="card tbl"><div class="scroll" id="tSE"></div></div>
 
     <h2>Districts</h2>
-    <div class="card tbl"><div class="top"><h3 class="muted" style="font-weight:400">Click a district to list its dealers below</h3></div><div class="scroll" id="tDist"></div></div>
+    <div class="card tbl"><div class="top"><select id="fDistSE" aria-label="Sales executive for the district table"></select><h3 class="muted" style="font-weight:400">Click a district to list its dealers below. Company-own outlets have their own lines. * Last year and growth include the company-own outlet in that district.</h3></div><div class="scroll" id="tDist"></div></div>
 
     <h2 id="dealers">Dealers</h2>
     <div class="card tbl">
@@ -167,8 +167,12 @@ body.boot .content{visibility:hidden}
 const CONFIG = {
   sheetId: '16p55aj0viQ1dIFMGa83H6aJwTg6bPQT_mRovShbRFxs', // from the Google Sheet link
   fyStart: 2026,        // FY 2026/27
-  refreshSeconds: 60    // how often an open page looks for changes
+  refreshSeconds: 60,   // how often an open page looks for changes
+  // Dealer_Monthly SE name -> executive name as in SE_Monthly (names not listed are the same in both)
+  seNames: {'Darshana':'Darshana Nadeep', 'Uvin':'Uvin Indika', 'Harsha':'Harsha Bandara', 'Pubudu':'P.K.P.D.Piyathilaka',
+            'R Karan':'Karan', 'J Kumara':'Thivyappriyan', 'Manoj':'Tamash', 'Rayan':'Dulanka', 'Vacant B':'Krishanathan'}
 };
+const seName = n => CONFIG.seNames[n] || n;
 
 const COLUMNS = { // tab name -> columns the dashboard needs
   Monthly_2W: ['Month','Month No (FY)','Target','Actual','LY Actual'],
@@ -277,7 +281,7 @@ function line(rows, T, A) { const tgt = sum(rows,T), act = sum(rows,A); return {
 function dealerRows() {
   return [...groupBy(DATA.Dealer_Monthly.filter(inPeriod), r => r['Dealer Code'])].map(([code, rs]) => {
     const z = rs[rs.length-1], x = line(rs,'Inflow Target','Inflow Actual'), ly = sum(rs,'LY Inflow'), y = rs.filter(r => r['In Sp+Serv File'] === 'Yes'), rev = sum(y,'Parts Revenue (Rs)');
-    return {code, name:z.Dealer, cat:z.Category, se:z.SE, town:z.Town || '', dist:z.District, ...x, ly, gr: ly > 0 ? x.act/ly-1 : null, rev: y.length ? rev : null, ri: sum(y,'Inflow Actual'), epro: div(rev, sum(y,'Inflow Actual'))};
+    return {code, name:z.Dealer, cat:z.Category, se:seName(z.SE), town:z.Town || '', dist:z.District, ...x, ly, gr: ly > 0 ? x.act/ly-1 : null, rev: y.length ? rev : null, ri: sum(y,'Inflow Actual'), epro: div(rev, sum(y,'Inflow Actual'))};
   });
 }
 
@@ -343,19 +347,34 @@ function renderTables() {
   const base = [{k:'tgt',h:'Target'},{k:'act',h:'Actual'},{k:'ach',h:'Achievement',f:pill},{k:'gap',h:'Gap to target',f:signed}], bar = {k:'ach',h:'0% to 125%, line = target',f:meter,x:1,t:1};
   const rm = DATA.RM_Monthly.filter(inPeriod);
   table('tRM',[{k:'n',h:'RM / outlet',t:1},{k:'ch',h:'Channel',t:1},...base,bar],[...groupBy(rm, r => r['RM / Outlet'])].map(([n, rs]) => ({n, ch:rs[0].Channel, ...line(rs,'Target','Actual')})),{n:'Total',ch:'',...line(rm,'Target','Actual')});
-  const se = DATA.SE_Monthly.filter(inPeriod);
-  table('tSE',[{k:'n',h:'Sales executive',t:1},{k:'rm',h:'RM',t:1},{k:'ar',h:'Area',t:1},...base],[...groupBy(se, r => r.SE)].map(([n, rs]) => ({n, rm:rs[rs.length-1].RM, ar:(rs[rs.length-1].Area || '').replace(/\/+/g,' / '), ...line(rs,'Target','Actual')})).filter(r => r.tgt || r.act),{n:'Total',rm:'',ar:'',...line(se,'Target','Actual')});
+  const se = DATA.SE_Monthly.filter(inPeriod), all = dealerRows(), own = r => /company own/i.test(r.cat || '');
+  const areas = new Map(); for (const d of all) if (!own(d) && d.dist) (areas.get(d.se) || areas.set(d.se, new Set()).get(d.se)).add(d.dist);
+  const area = (n, rs) => areas.has(n) ? [...areas.get(n)].sort().join(' / ') : (rs[rs.length-1].Area || '').replace(/\/+/g,' / ');
+  table('tSE',[{k:'n',h:'Sales executive',t:1},{k:'rm',h:'RM',t:1},{k:'ar',h:'Area',t:1},...base],[...groupBy(se, r => r.SE)].map(([n, rs]) => ({n, rm:rs[rs.length-1].RM, ar:area(n, rs), ...line(rs,'Target','Actual')})).filter(r => r.tgt || r.act),{n:'Total',rm:'',ar:'',...line(se,'Target','Actual')});
 
-  const all = dealerRows(), lyd = groupBy(DATA.LY_District.filter(inPeriod), r => r.District);
-  const dist = [...groupBy(all, r => r.dist)].map(([n, ds]) => agg(n, ds, lyd.has(n) ? sum(lyd.get(n),'LY Inflow Actual') : 0));
+  // Districts: company-own outlets (C14, Darga) get a line each; the executive filter limits the table to one executive's dealers.
+  const lyd = groupBy(DATA.LY_District.filter(inPeriod), r => r.District), fx = $('fDistSE').value;
+  const inD = fx ? all.filter(r => r.se === fx) : all;
+  // Last year by district includes the company-own outlet in it, so that district's growth counts the outlet too.
+  const ownAct = new Map(); for (const d of all) if (own(d)) ownAct.set(d.dist, (ownAct.get(d.dist) || 0) + d.act);
+  const dist = [...groupBy(inD, r => own(r) ? 'co:' + r.code : r.dist)].map(([k, ds]) => {
+    if (k.startsWith('co:')) return {...agg(`${ds[0].name} (company own)`, ds, 0), pick:k};
+    const x = agg(k, ds, lyd.has(k) ? sum(lyd.get(k),'LY Inflow Actual') : 0), o = ownAct.get(k) || 0;
+    return {...x, n: o ? k + ' *' : k, gr: x.ly > 0 ? (x.act + o)/x.ly - 1 : null, pick:k};
+  });
   const T = totals(inPeriod);
-  table('tDist',[{k:'n',h:'District',t:1},{k:'cnt',h:'Dealers'},...base,{k:'ly',h:'Last year'},{k:'gr',h:'Growth',f:grow},{k:'rev',h:'Parts (Rs Mn)',f:mn},{k:'epro',h:'EPRO (Rs)'}],dist.map(d => ({...d, pick:d.n})),{...agg('Total', all, T.ly), epro:T.epro});
+  let dTot = {...agg('Total', all, T.ly), epro:T.epro};
+  if (fx) { dTot = agg('Total', inD, dist.reduce((a, d) => a + d.ly, 0)); const o = dist.reduce((a, d) => a + (d.pick.startsWith('co:') ? 0 : ownAct.get(d.pick) || 0), 0); dTot.gr = dTot.ly > 0 ? (dTot.act + o)/dTot.ly - 1 : null; }
+  table('tDist',[{k:'n',h:'District',t:1},{k:'cnt',h:'Dealers'},...base,{k:'ly',h:'Last year'},{k:'gr',h:'Growth',f:grow},{k:'rev',h:'Parts (Rs Mn)',f:mn},{k:'epro',h:'EPRO (Rs)'}],dist,dTot);
 
   const q = $('q').value.trim().toLowerCase(), fd = $('fDist').value, fs = $('fSE').value, fc = $('fCat').value, fa = $('fAch').value;
   shown = all.filter(r => (!q || (r.name+' '+r.code+' '+r.town).toLowerCase().includes(q)) && (!fd || r.dist === fd) && (!fs || r.se === fs) && (!fc || r.cat === fc) && (!fa || (r.ach != null && (fa === 'hit' ? r.ach >= 1 : fa === 'miss' ? r.ach < 1 : r.ach < .8))));
   $('dCount').textContent = shown.length === all.length ? `${all.length} dealers` : `${shown.length} of ${all.length} dealers`;
   table('tDealer',[{k:'name',h:'Dealer',t:1,f:(v, r) => `${esc(v)}<div class="muted">${esc(r.code)}</div>`},{k:'cat',h:'Category',t:1},{k:'se',h:'SE',t:1},{k:'town',h:'Town',t:1},{k:'dist',h:'District',t:1},...base,{k:'ly',h:'Last year',f:v => v ? int(v) : '–'},{k:'gr',h:'Growth',f:grow},{k:'rev',h:'Parts (Rs)',f:int},{k:'epro',h:'EPRO (Rs)'}],shown);
-  document.querySelectorAll('#tDist [data-pick]').forEach(tr => tr.onclick = () => { $('fDist').value = tr.dataset.pick; renderTables(); $('dealers').scrollIntoView({behavior:'smooth'}); });
+  document.querySelectorAll('#tDist [data-pick]').forEach(tr => tr.onclick = () => {
+    const k = tr.dataset.pick, co = k.startsWith('co:');
+    $('fDist').value = co ? '' : k; $('q').value = co ? k.slice(3) : ''; $('fSE').value = co ? '' : $('fDistSE').value;
+    renderTables(); $('dealers').scrollIntoView({behavior:'smooth'}); });
 }
 let shown = [];
 function agg(n, ds, ly) { const x = {tgt:0,act:0,rev:0,ri:0}; for (const d of ds) { x.tgt += d.tgt; x.act += d.act; x.rev += d.rev || 0; x.ri += d.ri; } return {n, cnt:ds.length, tgt:x.tgt, act:x.act, ach:div(x.act,x.tgt), gap:x.act-x.tgt, ly, gr: ly > 0 ? x.act/ly-1 : null, rev:x.rev, epro:div(x.rev,x.ri)}; }
@@ -389,15 +408,15 @@ function checks() { // catches a half-finished update in the sheet
   $('checks').innerHTML = bad.length ? `<b class="down">Totals do not agree in the sheet.</b> ${bad.map(esc).join(' · ')}` : 'Data check passed: dealer, sales executive and RM inflow all add up to the company total in every month.';
 }
 function fillFilters() {
-  const f = (id, k, all) => { const e = $(id), v = e.value, o = [...new Set(DATA.Dealer_Monthly.map(r => r[k]))].filter(x => x && x !== '—').sort(); e.innerHTML = `<option value="">${all}</option>` + o.map(x => `<option>${esc(x)}</option>`).join(''); if (o.includes(v)) e.value = v; };
-  f('fDist','District','All districts'); f('fSE','SE','All executives'); f('fCat','Category','All categories');
+  const f = (id, k, all, g = x => x) => { const e = $(id), v = e.value, o = [...new Set(DATA.Dealer_Monthly.map(r => g(r[k])))].filter(x => x && x !== '—').sort(); e.innerHTML = `<option value="">${all}</option>` + o.map(x => `<option>${esc(x)}</option>`).join(''); if (o.includes(v)) e.value = v; };
+  f('fDist','District','All districts'); f('fSE','SE','All executives', seName); f('fDistSE','SE','All executives', seName); f('fCat','Category','All categories');
 }
 
 // Controls
 $('key').innerHTML = '<span class="pill p1">100% or more</span><span class="pill p2">90–99%</span><span class="pill p3">80–89%</span><span class="pill p4">Below 80%</span>';
 $('src').href = `https://docs.google.com/spreadsheets/d/${CONFIG.sheetId}/edit`;
 $('refresh').onclick = load;
-['fDist','fSE','fCat','fAch'].forEach(i => $(i).onchange = renderTables); $('q').oninput = renderTables;
+['fDist','fSE','fDistSE','fCat','fAch'].forEach(i => $(i).onchange = renderTables); $('q').oninput = renderTables;
 $('csv').onclick = () => {
   const safe = v => { let s = v == null ? '' : typeof v === 'number' ? String(Math.round(v*1e4)/1e4) : String(v); if (typeof v === 'string' && /^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g,'""') + '"'; };
   const c = [['code','Dealer Code'],['name','Dealer'],['cat','Category'],['se','SE'],['town','Town'],['dist','District'],['tgt','Inflow Target'],['act','Inflow Actual'],['ach','Achievement'],['gap','Gap'],['ly','LY Inflow'],['gr','Growth vs LY'],['rev','Parts Revenue (Rs)'],['epro','EPRO (Rs)']];

@@ -39,6 +39,13 @@ The dashboard calculates totals, achievement, growth and EPRO itself, so it does
 At the top of the script in `index.html`: the sheet ID, the first year of the financial year,
 and how often to check for changes. For FY 2027/28, change `sheetId` and `fyStart`.
 
+## Executives and districts
+The executive table's Area lists the districts of that executive's dealers (from `Dealer_Monthly`).
+`Dealer_Monthly` uses short executive names (e.g. `Manoj`, `R Karan`); `seNames` at the top of the
+script maps them to the names in `SE_Monthly`. Add a line there when a new short name appears.
+C14 and Darga (Category `Company Own`) have their own lines in the district table. Last year by
+district includes them, so Colombo and Kalutara growth (marked *) counts them too.
+
 ## Who can see it
 A public GitHub Pages site and a link-shared sheet can be opened by anyone who has the link.
 The page asks search engines not to list it, but it has no password.
