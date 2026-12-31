@@ -21,6 +21,15 @@ month's whole inflow, only when the month has no dealer-wise parts revenue.
 Its spare parts target can go in the same way, in an optional `Parts Revenue Target (Rs)` column
 of `Monthly_2W`; it is used only when the month has no dealer-wise parts target.
 
+## Oil view
+The **Oil** button at the top switches to 2W oil (lubricant) targets and actuals in litres.
+It reads the `Oil_2W` tab: one row per dealer (plus C14, MUL and the Darga outlet as `Company Own`),
+with the columns `Dealer Code`, `Dealer`, `Town`, `District`, `SE`, `RM`, `Category`, then
+`<Mon> Target (L)` and `<Mon> Actual (L)` for each month (e.g. `Dec Target (L)`, `Dec Actual (L)`).
+To add a month, add its two columns. A month appears once it has some actual litres.
+If the `Oil_2W` tab is missing or renamed, only the Oil view shows a message; the inflow view keeps working.
+Link straight to the Oil view with `#oil` (or `#oil-Dec` for a month).
+
 ## Keep these as they are
 - Sharing: **Anyone with the link – Viewer**. The dashboard stops updating if this is removed.
 - The names of the six tabs above and their column headings in row 1. If one changes, the
